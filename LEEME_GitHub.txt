@@ -1,0 +1,18 @@
+SUBIR "HASTA LA ULTIMA TRUCHA" A GITHUB (y que se suba solo)
+
+Requisito: Git for Windows (https://git-scm.com/download/win)
+
+1. Copia TODOS estos archivos en la carpeta del proyecto de Unity
+   (la que tiene Assets, Packages y ProjectSettings).
+2. En Unity: Ctrl + S.
+3. Doble clic en 1_Subir_proyecto_primera_vez.bat
+   -> crea unos 20 commits y pide el link del repositorio.
+4. Doble clic en 4_Activar_subida_automatica.bat (UNA sola vez)
+   -> desde ahora, cada vez que cambies algo y guardes, se sube solo a GitHub
+      (al minuto), aunque apagues y prendas la computadora.
+
+Otros:
+  2_Subida_automatica_con_ventana.bat  -> lo mismo, pero viendo una ventana.
+  3_Guardar_avance_ahora.bat           -> sube ya, con tu propio mensaje.
+  5_Desactivar_subida_automatica.bat   -> la apaga.
+  subida_automatica.log                -> lista de todo lo que se subio.
