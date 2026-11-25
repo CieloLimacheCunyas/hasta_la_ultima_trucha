@@ -1,0 +1,75 @@
+// Hasta la Última Trucha – Cámara en tercera persona.
+// Sigue a Valeria (o al dron), se acomoda detrás cuando caminas,
+// clic derecho + mouse para girar, rueda para acercar, y no atraviesa paredes.
+using UnityEngine;
+
+public class CamaraSeguir : MonoBehaviour
+{
+    public Transform objetivo;
+    [Tooltip("Altura del punto que mira la cámara (cabeza).")]
+    public float alturaMirada = 1.45f;
+    public float distancia = 5.5f;
+    public float distanciaMin = 2f, distanciaMax = 10f;
+    public float sensibilidad = 3f;
+    [Range(-20f, 80f)] public float inclinacion = 16f;
+    public float suavizado = 10f;
+    [Tooltip("Segundos sin mover el mouse para volver detrás del personaje.")]
+    public float volverDetras = 1.2f;
+
+    float yaw, ultimoGiro, distActual;
+
+    void Start()
+    {
+        sensibilidad = Mathf.Lerp(1f, 6f, PlayerPrefs.GetFloat("sensibilidad", 0.5f));
+        if (objetivo != null) yaw = objetivo.eulerAngles.y;
+        distActual = distancia;
+    }
+
+    public void CambiarObjetivo(Transform nuevo, float dist, float altura)
+    {
+        objetivo = nuevo;
+        distancia = dist;
+        alturaMirada = altura;
+        if (nuevo != null) yaw = nuevo.eulerAngles.y;
+    }
+
+    void LateUpdate()
+    {
+        if (objetivo == null) return;
+        float dt = Time.deltaTime;
+
+        if (Entrada.Girando)
+        {
+            Vector2 m = Entrada.MovimientoMouse;
+            yaw += m.x * sensibilidad;
+            inclinacion = Mathf.Clamp(inclinacion - m.y * sensibilidad, -15f, 70f);
+            ultimoGiro = Time.time;
+        }
+        else if (Time.time - ultimoGiro > volverDetras)
+        {
+            // si el personaje camina, la cámara se va poniendo detrás
+            JugadorValeria j = objetivo.GetComponent<JugadorValeria>();
+            bool mueve = j == null || j.Avanzando;
+            if (mueve) yaw = Mathf.LerpAngle(yaw, objetivo.eulerAngles.y, dt * 1.6f);
+        }
+
+        distancia = Mathf.Clamp(distancia - Entrada.Rueda * 0.8f, distanciaMin, distanciaMax);
+
+        Vector3 pivote = objetivo.position + Vector3.up * alturaMirada;
+        Quaternion rot = Quaternion.Euler(inclinacion, yaw, 0f);
+        Vector3 atras = rot * Vector3.back;
+
+        // no atravesar paredes ni el terreno
+        float d = distancia;
+        if (Physics.SphereCast(pivote, 0.25f, atras, out RaycastHit h, distancia, ~0, QueryTriggerInteraction.Ignore)
+            && !h.collider.transform.IsChildOf(objetivo))
+            d = Mathf.Max(0.6f, h.distance - 0.1f);
+
+        // acercarse rápido (para no quedar detrás de una pared), alejarse suave
+        distActual = d < distActual ? d : Mathf.Lerp(distActual, d, dt * 3f);
+
+        Vector3 pos = pivote + atras * distActual;
+        transform.position = Vector3.Lerp(transform.position, pos, 1f - Mathf.Exp(-suavizado * dt));
+        transform.rotation = Quaternion.LookRotation(pivote - transform.position);
+    }
+}
