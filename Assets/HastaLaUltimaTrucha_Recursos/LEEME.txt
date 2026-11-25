@@ -1,0 +1,106 @@
+==============================================================
+ HASTA LA ÚLTIMA TRUCHA: LA HERIDA DEL YURACYACU
+ Paquete de recursos – estilo animado (toon)
+==============================================================
+
+QUÉ TRAE
+--------
+Texturas/      13 texturas que se repiten sin cortes (pasto, ichu, tierra, roca,
+               orilla, orilla contaminada, concreto, adobe, madera y agua)
+Cielos/        3 cielos 360°: día, atardecer y noche (con estrellas y luna)
+Audio/Efectos/ 32 efectos: escáner, cámara, alarma, guardias, pasos, río,
+               niebla tóxica, pájaros, grillos, dron, nivel completado...
+Audio/Musica/  5 pistas en bucle: menú andino, exploración, piscigranja,
+               campamento (tensión) y final (esperanza)
+UI/            Logo del juego, 21 íconos, paneles, botones, barras y fuentes
+Particulas/    Niebla de cianuro, brillo, burbuja, luciérnaga, hoja, gota
+Scripts/       RioQueSeSana.cs y MovimientoAgua.cs
+Editor/        ConfigurarRecursos.cs (lo configura todo con un clic)
+
+CÓMO METERLO A UNITY (2 minutos)
+--------------------------------
+1. Descomprime el .zip.
+2. Arrastra la carpeta "HastaLaUltimaTrucha_Recursos" completa a la
+   carpeta Assets en la ventana Project de Unity.
+3. Espera a que Unity termine de importar.
+4. En el menú de arriba: Hasta la Última Trucha > Configurar recursos
+5. ¡Listo! Se crean solos los materiales del agua, los cielos, las
+   capas del terreno y los materiales de partículas, y el cielo de día
+   queda puesto en tu escena.
+   (Todo queda en HastaLaUltimaTrucha_Recursos/Materiales)
+
+PINTAR EL TERRENO
+-----------------
+Terrain > Paint Terrain > Paint Texture > Edit Terrain Layers >
+Add Layer y elige las capas "capa_..." en orden:
+  1° capa_pasto (la primera pinta todo el terreno)
+  2° capa_pasto_seco_ichu (laderas y montañas)
+  3° capa_roca (cumbres y zonas empinadas)
+  4° capa_tierra (caminos y pueblo)
+  5° capa_orilla_arena (río limpio) / capa_orilla_contaminada (río verde)
+
+EL RÍO QUE SE SANA (el momento más bonito)
+-----------------------------------------
+1. Al plano del río ponle el material mat_agua_toxica.
+2. Agrégale los componentes RioQueSeSana y MovimientoAgua.
+3. En RioQueSeSana arrastra mat_agua_toxica y mat_agua_limpia.
+4. Dale Play, clic derecho sobre el componente RioQueSeSana >
+   "Probar: sanar el río". El agua pasa de verde a turquesa.
+   (Luego tus scripts llamarán a Sanar() cuando el jugador
+   termine el puzle.)
+
+CAMBIAR EL CIELO (día / atardecer / noche)
+------------------------------------------
+Window > Rendering > Lighting > Environment > Skybox Material
+y elige mat_sky_dia, mat_sky_atardecer o mat_sky_noche.
+
+NIEBLA DE CIANURO (partículas)
+------------------------------
+GameObject > Effects > Particle System. En Renderer > Material pon
+mat_particula_niebla. Sugerido: Start Size 4-8, Start Speed 0.3,
+Start Lifetime 6, Emission 15, Shape Box ancho como el río.
+Para luciérnagas de noche usa mat_particula_luciernaga (tamaño 0.15).
+
+QUÉ SONIDO VA EN CADA MOMENTO
+-----------------------------
+Menú principal ............. mus_menu_andina
+Explorar el valle ........... mus_exploracion_rio + sfx_rio_corriendo_loop + sfx_pajaros_loop
+Piscigranja ................. mus_triste_piscigranja + sfx_moscas_loop
+Campamento minero ........... mus_tension_campamento + sfx_generador_loop
+Niveles de noche ............ sfx_grillos_noche_loop
+Final ....................... mus_final_esperanza
+Escanear .................... sfx_escaner_analizando -> sfx_escaner_resultado
+Detectar cianuro ............ sfx_cianuro_detectado
+Recoger muestra ............. sfx_recoger_muestra
+Tomar foto .................. sfx_camara_foto
+Pregunta bien / mal ......... sfx_respuesta_correcta / sfx_respuesta_incorrecta
+Guardia sospecha / te ve .... sfx_guardia_sospecha / sfx_guardia_te_vio
+Alarma del campamento ....... sfx_alarma_loop
+Recibir daño ................ sfx_dano
+Traje: poner / poco tiempo .. sfx_traje_poner / sfx_traje_poco_tiempo
+Lanzar piedra ............... sfx_piedra_lanzar
+Pasos ....................... sfx_paso_tierra_01..03 / sfx_paso_agua_01..02
+Dron ........................ sfx_dron_motor_loop
+Niebla tóxica ............... sfx_niebla_burbujeo_loop
+Río sanado .................. sfx_rio_sanado
+Nivel completado ............ sfx_nivel_completado
+Perder ...................... sfx_perder
+Botones ..................... sfx_ui_clic / sfx_ui_hover
+(Los que terminan en _loop se repiten: marca "Loop" en el AudioSource.)
+
+PERSONAJES 3D (no vienen en este paquete)
+-----------------------------------------
+Para que se parezcan a tu GDD:
+1. Entra a meshy.ai > Image to 3D y sube la imagen de la Dra. Valeria
+   Kunya de tu GDD (cuerpo completo, de frente, fondo simple).
+2. Descarga en FBX.
+3. Súbela a mixamo.com > Auto-Rigger para ponerle esqueleto.
+4. Descarga animaciones (Idle, Walking, Running, Crouched Walking,
+   Picking Up) con "In Place" y "Without Skin".
+Haz lo mismo con Taita Teodoro Malichi, Mama Rosa Suyana, Marco Inko
+y un Encapuchado (ese modelo sirve para todos los guardias).
+
+ESTILO / PALETA DEL GDD
+-----------------------
+Río sano #3FB8AF · Río contaminado #A8B83A · Niebla #7CFF4F
+Vegetación #5B7F3A · UI OEFA #1F4E79 · Alertas #F28C28

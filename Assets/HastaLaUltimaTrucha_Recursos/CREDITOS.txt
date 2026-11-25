@@ -1,0 +1,13 @@
+CRÉDITOS DE ESTE PAQUETE
+========================
+Texturas, cielos, efectos de sonido, música, íconos, paneles,
+partículas, logo y scripts: creados especialmente para
+"Hasta la Última Trucha: La Herida del Yuracyacu" con ayuda de
+Claude (IA de Anthropic), generados por código. Uso libre en el juego.
+
+Fuentes tipográficas: Poppins (Indian Type Foundry) y la tipografía
+del logo, Archivo Black (Omnibus-Type). Licencia SIL Open Font
+License 1.1 – se pueden usar y distribuir libremente en el juego.
+
+Recuerda agregar aquí los recursos que descargues de otros sitios
+(Mixamo, Meshy, Quaternius, Kenney, Freesound, etc.).
