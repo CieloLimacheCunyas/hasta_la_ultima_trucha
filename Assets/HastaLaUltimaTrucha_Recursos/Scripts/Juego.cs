@@ -364,13 +364,13 @@ public class Juego : MonoBehaviour
         }
 
         // el río: tóxico hasta que lo sanes (nivel 10 y otra vez en el 17, tras el nuevo derrame)
-        if (n != 18 && rioSanado && (n == 10 || n == 17 || n >= 11))
+        if (n < 18 && rioSanado && (n == 10 || n == 17 || n >= 11))
         {
             rioSanado = false;
             RioToxico();
             if (rio != null) rio.Reiniciar();
         }
-        if (n == 18 && !rioSanado)
+        if (n >= 18 && !rioSanado)   // después de ganar el caso, el río ya está sano
         {
             rioSanado = true;
             if (rio != null) rio.Sanar();
@@ -450,7 +450,7 @@ public class Juego : MonoBehaviour
         NuevoNivel(carpeta, 18, A, PosDe(6, true, 96f, 64f), PosDe(10, false, 69.3f, 94.5f));
         centroCena = LugarAbierto(94f, 66f);
         NuevoNivel(carpeta, 19, A, PosDe(6, true, 96f, 64f), centroCena + new Vector3(0f, 0f, -5f));
-        NuevoNivel(carpeta, 20, N, centroCena + new Vector3(0f, 0f, -8f), centroCena + new Vector3(0f, 0f, 4.4f));
+        NuevoNivel(carpeta, 20, N, centroCena + new Vector3(0f, 0f, -8f), centroCena + new Vector3(0f, 0f, 6.6f));
 
         // puntos dorados nuevos (copias de los que ya existen)
         Clonar("muestra_1", "apelacion_1", 11, 0, "tomar la muestra frente a testigos", null);

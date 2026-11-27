@@ -207,6 +207,13 @@ public class MundoVivo : MonoBehaviour
         }
     }
 
+    /// Le da "cuerpo" a una pieza: Valeria ya no la puede atravesar.
+    static GameObject Solido(GameObject g)
+    {
+        if (g != null && g.GetComponent<Collider>() == null) g.AddComponent<BoxCollider>();
+        return g;
+    }
+
     static GameObject Pieza(string nombre, Transform padre, Mesh malla, Material mat, Vector3 pos, Vector3 escala, bool sombra = false)
     {
         GameObject g = new GameObject(nombre);
@@ -1681,12 +1688,12 @@ public class MundoVivo : MonoBehaviour
             for (int i = 0; i <= 6; i++)
             {
                 float k = i / 6f;
-                P("Estaca", caja, palo, new Vector3(-ancho / 2 - 0.3f, 0.5f, -largo / 2 + largo * k), new Vector3(0.1f, 1f, 0.1f), 0f);
-                P("Estaca", caja, palo, new Vector3(ancho / 2 + 0.3f, 0.5f, -largo / 2 + largo * k), new Vector3(0.1f, 1f, 0.1f), 0f);
+                Solido(P("Estaca", caja, palo, new Vector3(-ancho / 2 - 0.3f, 0.5f, -largo / 2 + largo * k), new Vector3(0.1f, 1f, 0.1f), 0f));
+                Solido(P("Estaca", caja, palo, new Vector3(ancho / 2 + 0.3f, 0.5f, -largo / 2 + largo * k), new Vector3(0.1f, 1f, 0.1f), 0f));
             }
             for (int lado = -1; lado <= 1; lado += 2)
                 for (int r = 0; r < 2; r++)
-                    P("Travesaño", caja, palo, new Vector3(lado * (ancho / 2 + 0.3f), 0.45f + r * 0.35f, 0f), new Vector3(0.06f, 0.06f, largo), 0f);
+                    Solido(P("Travesaño", caja, palo, new Vector3(lado * (ancho / 2 + 0.3f), 0.45f + r * 0.35f, 0f), new Vector3(0.06f, 0.06f, largo), 0f));
             // surcos y plantas
             int surcos = 5;
             for (int f = 0; f < surcos; f++)
@@ -1724,7 +1731,7 @@ public class MundoVivo : MonoBehaviour
                 }
             }
             string[] nombres = { "Chacra de papas", "Chacra de maíz", "Chacra de habas" };
-            GameObject cartel = P("Cartel", caja, palo, new Vector3(-ancho / 2 - 0.6f, 0.7f, -largo / 2 - 0.6f), new Vector3(0.12f, 1.4f, 0.12f), 0f);
+            GameObject cartel = Solido(P("Cartel", caja, palo, new Vector3(-ancho / 2 - 0.6f, 0.7f, -largo / 2 - 0.6f), new Vector3(0.12f, 1.4f, 0.12f), 0f));
             Letrero(cartel.transform, nombres[tipo], "Recoge aquí con [F]", 1.2f);
         }
         else
@@ -1734,17 +1741,17 @@ public class MundoVivo : MonoBehaviour
             for (int fila = 0; fila < 3; fila++)
                 for (int i = 0; i < 5 - fila; i++)
                 {
-                    GameObject t = P("Tronco", bulto, tronco, new Vector3(-1f + i * 0.45f + fila * 0.22f, 0.2f + fila * 0.36f, 0f), new Vector3(0.36f, 0.36f, 1.8f), 0f);
+                    GameObject t = Solido(P("Tronco", bulto, tronco, new Vector3(-1f + i * 0.45f + fila * 0.22f, 0.2f + fila * 0.36f, 0f), new Vector3(0.36f, 0.36f, 1.8f), 0f));
                     t.transform.rotation = giro * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
                 }
-            P("Tocon", caja, tronco, new Vector3(1.8f, 0.3f, 0.8f), new Vector3(0.6f, 0.6f, 0.6f), 20f);
+            Solido(P("Tocon", caja, tronco, new Vector3(1.8f, 0.3f, 0.8f), new Vector3(0.6f, 0.6f, 0.6f), 20f));
             P("Corte", caja, corte, new Vector3(1.8f, 0.61f, 0.8f), new Vector3(0.55f, 0.02f, 0.55f), 20f);
             GameObject mango = P("Hacha_Mango", caja, palo, new Vector3(1.8f, 0.95f, 0.8f), new Vector3(0.05f, 0.7f, 0.05f), 0f);
             mango.transform.rotation *= Quaternion.Euler(0f, 0f, 20f);
             P("Hacha_Hoja", caja, Mat(new Color(0.6f, 0.62f, 0.65f), 0.7f), new Vector3(1.72f, 0.7f, 0.8f), new Vector3(0.2f, 0.12f, 0.03f), 0f);
             for (int i = 0; i < 8; i++)
                 P("Astilla", caja, corte, new Vector3(1.8f + Random.Range(-0.9f, 0.9f), 0.03f, 0.8f + Random.Range(-0.9f, 0.9f)), new Vector3(0.25f, 0.04f, 0.08f), Random.Range(0f, 360f));
-            GameObject cartel = P("Cartel", caja, palo, new Vector3(-1.8f, 0.7f, -1f), new Vector3(0.12f, 1.4f, 0.12f), 0f);
+            GameObject cartel = Solido(P("Cartel", caja, palo, new Vector3(-1.8f, 0.7f, -1f), new Vector3(0.12f, 1.4f, 0.12f), 0f));
             Letrero(cartel.transform, "Leña para la pachamanca", "Recoge aquí con [F]", 1.2f);
         }
     }
@@ -1774,7 +1781,12 @@ public class MundoVivo : MonoBehaviour
         Material franja = Mat(new Color(1f, 0.8f, 0.2f), 0.1f), plato = Mat(new Color(0.95f, 0.93f, 0.88f), 0.6f), barro = Mat(new Color(0.6f, 0.35f, 0.2f), 0.2f);
         Transform r = cena.transform;
         // mesa larga con mantel andino
-        Pieza("Mesa", r, caja, madera, new Vector3(0f, 0.75f, 0f), new Vector3(1.4f, 0.08f, 7f), true);
+        Solido(Pieza("Mesa", r, caja, madera, new Vector3(0f, 0.75f, 0f), new Vector3(1.4f, 0.08f, 7f), true));
+        // cuerpo invisible de la mesa completa (de las patas al mantel), para que nadie la atraviese
+        GameObject bloque = new GameObject("Mesa_Solida");
+        bloque.transform.SetParent(r, false);
+        BoxCollider bm = bloque.AddComponent<BoxCollider>();
+        bm.center = new Vector3(0f, 0.42f, 0f); bm.size = new Vector3(1.5f, 0.84f, 7.1f);
         Pieza("Mantel", r, caja, mantel, new Vector3(0f, 0.8f, 0f), new Vector3(1.5f, 0.02f, 7.1f));
         for (int k = -1; k <= 1; k += 2) Pieza("Franja", r, caja, franja, new Vector3(0.35f * k, 0.815f, 0f), new Vector3(0.12f, 0.02f, 7.1f));
         for (int k = -1; k <= 1; k += 2)
@@ -1782,7 +1794,11 @@ public class MundoVivo : MonoBehaviour
         // bancas a los lados
         for (int k = -1; k <= 1; k += 2)
         {
-            Pieza("Banca", r, caja, madera, new Vector3(1.25f * k, 0.45f, 0f), new Vector3(0.45f, 0.08f, 6.8f), true);
+            Solido(Pieza("Banca", r, caja, madera, new Vector3(1.25f * k, 0.45f, 0f), new Vector3(0.45f, 0.08f, 6.8f), true));
+            GameObject bb = new GameObject("Banca_Solida");
+            bb.transform.SetParent(r, false);
+            BoxCollider cb = bb.AddComponent<BoxCollider>();
+            cb.center = new Vector3(1.25f * k, 0.25f, 0f); cb.size = new Vector3(0.45f, 0.5f, 6.8f);
             for (int z = -1; z <= 1; z += 2) Pieza("PataBanca", r, caja, madera, new Vector3(1.25f * k, 0.22f, 3f * z), new Vector3(0.35f, 0.44f, 0.08f));
         }
         Asientos.Clear();
@@ -1819,7 +1835,7 @@ public class MundoVivo : MonoBehaviour
         Vector3[] postes = { new Vector3(-2.2f, 0f, -3.8f), new Vector3(2.2f, 0f, -3.8f), new Vector3(-2.2f, 0f, 3.8f), new Vector3(2.2f, 0f, 3.8f) };
         foreach (Vector3 pp in postes)
         {
-            Pieza("Poste", r, caja, poste, pp + new Vector3(0f, 1.4f, 0f), new Vector3(0.12f, 2.8f, 0.12f), true);
+            Solido(Pieza("Poste", r, caja, poste, pp + new Vector3(0f, 1.4f, 0f), new Vector3(0.12f, 2.8f, 0.12f), true));
             Pieza("Farol", r, redondo, luzCalida, pp + new Vector3(0f, 2.9f, 0f), Vector3.one * 0.3f);
         }
         for (int lado = 0; lado < 2; lado++)
