@@ -39,6 +39,12 @@ public class GuardiaVigia : Caminante
     public AudioClip sonidoSospecha;
     public AudioClip sonidoTeVio;
 
+    [Header("Ayudas para el jugador")]
+    [Tooltip("Menos de 1 = más fácil (ve menos, tarda más en darse cuenta y corre menos).")]
+    public float suavidad = 1f;
+    [Tooltip("Muestra en el suelo hasta dónde ve (cono de luz).")]
+    public bool verCono = true;
+
     public Estado estado { get; private set; }
     public float Sospecha { get; private set; }   // 0..1
 
@@ -50,6 +56,9 @@ public class GuardiaVigia : Caminante
     Light luz;
     AudioSource audioSrc;
     bool listo;
+    Vector3 casaOriginal; bool guardoOriginal;
+    MeshFilter cono; Material matCono; Mesh mallaCono; float tCono;
+    const int RayosCono = 18;
 
     void OnEnable() { if (!Todos.Contains(this)) Todos.Add(this); }
     void OnDisable() { Todos.Remove(this); }
@@ -59,8 +68,23 @@ public class GuardiaVigia : Caminante
         base.Start();
         velocidad = Mathf.Max(velocidad, 1.3f);
 
-        if (puntos != null && puntos.Length > 0)
-            foreach (Transform p in puntos) { if (p != null) ruta.Add(p.position); }
+        if (!guardoOriginal) { casaOriginal = casa; guardoOriginal = true; }
+        ArmarRuta(puntos);
+
+        audioSrc = gameObject.AddComponent<AudioSource>();
+        audioSrc.spatialBlend = 1f; audioSrc.maxDistance = 30f; audioSrc.playOnAwake = false;
+
+        CrearIcono();
+        if (linterna) CrearLinterna();
+        CrearCono();
+        listo = true;
+    }
+
+    void ArmarRuta(Transform[] fijos)
+    {
+        ruta.Clear(); indice = 0;
+        if (fijos != null && fijos.Length > 0)
+            foreach (Transform p in fijos) { if (p != null) ruta.Add(p.position); }
         if (ruta.Count == 0)
         {
             float a0 = Random.Range(0f, 360f);
@@ -71,13 +95,25 @@ public class GuardiaVigia : Caminante
                 ruta.Add(casa + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * r);
             }
         }
+    }
 
-        audioSrc = gameObject.AddComponent<AudioSource>();
-        audioSrc.spatialBlend = 1f; audioSrc.maxDistance = 30f; audioSrc.playOnAwake = false;
+    /// El Juego lo manda a vigilar otro lugar (niveles con un solo vigía).
+    public void Reubicar(Vector3 centro, float radio)
+    {
+        if (!guardoOriginal) { casaOriginal = transform.position; guardoOriginal = true; }
+        casa = centro; radioPatrulla = radio;
+        transform.position = centro;
+        if (listo) { ArmarRuta(null); PegarAlSuelo(); }
+        estado = Estado.Patrulla; Sospecha = 0f;
+    }
 
-        CrearIcono();
-        if (linterna) CrearLinterna();
-        listo = true;
+    /// Vuelve a su puesto de siempre (niveles 7 a 9).
+    public void VolverAOrigen()
+    {
+        if (!guardoOriginal) return;
+        casa = casaOriginal;
+        transform.position = casaOriginal;
+        if (listo) { ArmarRuta(puntos); PegarAlSuelo(); }
     }
 
     public void Reiniciar()
@@ -93,7 +129,7 @@ public class GuardiaVigia : Caminante
     void Update()
     {
         bool teVe = PuedeVerte(out float dist);
-        float vision = distanciaVision * Dificultad * Alerta;
+        float vision = distanciaVision * Dificultad * Alerta * suavidad;
 
         switch (estado)
         {
@@ -103,7 +139,7 @@ public class GuardiaVigia : Caminante
                 {
                     float cerca = 1f + (1f - Mathf.Clamp01(dist / vision)) * 2f;      // más cerca = más rápido
                     float corre = valeria != null && valeria.Corriendo ? 1.5f : 1f;
-                    Sospecha += Time.deltaTime / tiempoParaVer * cerca * corre * Dificultad;
+                    Sospecha += Time.deltaTime / (tiempoParaVer / Mathf.Max(0.3f, suavidad)) * cerca * corre * Dificultad;
                     if (estado == Estado.Patrulla) { estado = Estado.Sospecha; Sonar(sonidoSospecha); }
                     MirarAlJugador();
                     if (Sospecha >= 1f) EmpezarPersecucion();
@@ -121,7 +157,7 @@ public class GuardiaVigia : Caminante
                 if (teVe) { sinVerte = 0f; ultimaVez = jugador.position; }
                 else sinVerte += Time.deltaTime;
 
-                MoverHacia(ultimaVez, velocidadPersecucion * Mathf.Lerp(1f, Dificultad, 0.6f), 0.2f);
+                MoverHacia(ultimaVez, velocidadPersecucion * Mathf.Lerp(1f, Dificultad, 0.6f) * Mathf.Lerp(1f, suavidad, 0.5f), 0.2f);
                 if (jugador != null && DistanciaAlJugador() < distanciaAtrapar && !ZonaSegura.JugadorEscondido)
                 {
                     if (valeria != null) valeria.Atrapada(nombreParaMensaje);
@@ -143,6 +179,65 @@ public class GuardiaVigia : Caminante
         }
 
         ActualizarIcono();
+        ActualizarCono();
+    }
+
+    float Alcance => distanciaVision * Dificultad * Alerta * suavidad;
+
+    // ---------- cono de visión en el suelo: así se sabe por dónde NO pasar ----------
+    void CrearCono()
+    {
+        if (!verCono || MundoVivo.I == null) return;
+        GameObject g = new GameObject("Cono_Vision");
+        g.transform.SetParent(transform, false);
+        cono = g.AddComponent<MeshFilter>();
+        mallaCono = new Mesh { name = "cono" };
+        mallaCono.MarkDynamic();
+        cono.sharedMesh = mallaCono;
+        MeshRenderer r = g.AddComponent<MeshRenderer>();
+        matCono = MundoVivo.I.MatTransparente(new Color(1f, 0.9f, 0.4f, 0.22f));
+        r.sharedMaterial = matCono;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+    }
+
+    void ActualizarCono()
+    {
+        if (cono == null && MundoVivo.I != null && verCono && listo) CrearCono();
+        if (cono == null) return;
+        Color c = estado == Estado.Persecucion ? new Color(1f, 0.2f, 0.15f, 0.32f)
+                : Color.Lerp(new Color(1f, 0.92f, 0.4f, 0.2f), new Color(1f, 0.5f, 0.1f, 0.3f), Sospecha);
+        matCono.SetColor("_BaseColor", c);
+        if (matCono.HasProperty("_EmissionColor")) matCono.SetColor("_EmissionColor", new Color(c.r, c.g, c.b) * 0.5f);
+        tCono -= Time.deltaTime;
+        if (tCono > 0f) return;
+        tCono = 0.08f;
+
+        // abanico que se corta donde hay paredes, y sigue el terreno
+        Terrain t = Terrain.activeTerrain;
+        float alcance = Alcance, ang = anguloVision;
+        Vector3 ojos = transform.position + Vector3.up * 1.2f;
+        Vector3[] v = new Vector3[RayosCono + 2];
+        int[] tri = new int[RayosCono * 3];
+        v[0] = Vector3.up * 0.15f;
+        for (int i = 0; i <= RayosCono; i++)
+        {
+            float a = (-ang * 0.5f + ang * i / RayosCono);
+            Vector3 dirW = Quaternion.Euler(0f, transform.eulerAngles.y + a, 0f) * Vector3.forward;
+            float d = alcance;
+            if (Physics.Raycast(ojos, dirW, out RaycastHit h, alcance, ~0, QueryTriggerInteraction.Ignore)
+                && !(h.collider is TerrainCollider) && !h.collider.CompareTag("Player"))
+                d = h.distance;
+            Vector3 w = transform.position + dirW * d;
+            w.y = (t != null ? t.SampleHeight(w) + t.transform.position.y : transform.position.y) + 0.15f;
+            v[i + 1] = transform.InverseTransformPoint(w);
+            if (i < RayosCono) { tri[i * 3] = 0; tri[i * 3 + 1] = i + 1; tri[i * 3 + 2] = i + 2; }
+        }
+        mallaCono.Clear();
+        mallaCono.vertices = v;
+        mallaCono.triangles = tri;
+        mallaCono.RecalculateNormals();
+        mallaCono.RecalculateBounds();
     }
 
     void EmpezarPersecucion()
@@ -174,11 +269,13 @@ public class GuardiaVigia : Caminante
     {
         dist = DistanciaAlJugador();
         if (jugador == null || ZonaSegura.JugadorEscondido) return false;
+        // en los primeros niveles, mientras Valeria maneja el dron (o conversa) se queda agachada y no la ven
+        if (suavidad < 0.7f && valeria != null && valeria.bloqueado) return false;
 
         // oído: si corres cerca, te escucha aunque esté de espaldas
-        if (valeria != null && valeria.Corriendo && dist < distanciaOido * Dificultad) { ultimaVez = jugador.position; return true; }
+        if (valeria != null && valeria.Corriendo && dist < distanciaOido * Dificultad * suavidad) { ultimaVez = jugador.position; return true; }
 
-        if (dist > distanciaVision * Dificultad * Alerta) return false;
+        if (dist > Alcance) return false;
         Vector3 ojos = transform.position + Vector3.up * 1.6f;
         Vector3 pecho = jugador.position + Vector3.up * 1.1f;
         Vector3 hacia = pecho - ojos;

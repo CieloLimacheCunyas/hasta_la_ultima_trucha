@@ -140,7 +140,7 @@ public class Juego : MonoBehaviour
             if (kamil != null) kamil.transform.position = valeria.transform.position + valeria.transform.right * 1.3f;
         }
         angMenu = valeria != null ? valeria.transform.eulerAngles.y * Mathf.Deg2Rad : 0f;
-        if (MundoVivo.I != null) MundoVivo.I.MostrarMeta(null);
+        if (MundoVivo.I != null) { MundoVivo.I.MostrarMeta(null); MundoVivo.I.PonerEscondites(null); }
         AplicarMomento(MarcadorNivel.Momento.Noche);   // el menú es de noche: misterio nocturno
         Musica(musMenu);
         ui.MostrarMenu();
@@ -192,6 +192,7 @@ public class Juego : MonoBehaviour
         AplicarMomento(m != null ? m.momento : MarcadorNivel.Momento.Dia);
         PrepararMundo(n);
         CrearObjetivos(n, m);
+        PonerVigias(n, m);
         if (PlayerPrefs.GetInt("explico_monedas", 0) == 0)
         {
             PlayerPrefs.SetInt("explico_monedas", 1);
@@ -216,6 +217,79 @@ public class Juego : MonoBehaviour
         ui.OcultarMenus();
         ui.TituloNivel(n, DatosJuego.NombresNiveles[n], DatosJuego.Capitulos[n], m != null ? m.momento : MarcadorNivel.Momento.Dia, DatosJuego.Misiones[n]);
         if (MundoVivo.I != null) MundoVivo.I.MostrarMeta(m != null ? m.meta : null);
+    }
+
+    // ---------------------------------------------------------------------
+    // Vigías en todos los niveles, de menos a más difícil:
+    //   1 tutorial (ninguno) · 2 uno lento · 3 Ocín · 4 dos · 5 ninguno (manejas el dron)
+    //   6 uno · 7-9 todos (el campamento) · 10 dos saboteadores
+    // Siempre hay arbustos con flores para esconderse cerca de cada objetivo.
+    // ---------------------------------------------------------------------
+    static readonly int[] VigiasPorNivel = { 0, 0, 1, 0, 2, 0, 1, -1, -1, -1, 2 };
+    static readonly float[] SuavidadPorNivel = { 1f, 1f, 0.55f, 1f, 0.6f, 1f, 0.65f, 0.8f, 0.72f, 0.9f, 0.65f };
+
+    void PonerVigias(int n, MarcadorNivel m)
+    {
+        int cuantos = VigiasPorNivel[Mathf.Clamp(n, 0, 10)];
+        float suave = SuavidadPorNivel[Mathf.Clamp(n, 0, 10)];
+        var lugares = new List<Vector3>();
+        foreach (Objetivo o in Objetivos)
+        {
+            if (o.opcional) continue;
+            foreach (Transform t in o.lugares) if (t != null) lugares.Add(t.position);
+        }
+
+        int activos = 0;
+        if (cuantos < 0)
+        {
+            // niveles del campamento: cada uno en su puesto, un poco más justos
+            foreach (GuardiaVigia g in guardias)
+            {
+                if (g == null || !g.gameObject.activeSelf) continue;
+                g.VolverAOrigen(); g.suavidad = suave; activos++;
+            }
+        }
+        else if (cuantos > 0 && lugares.Count > 0)
+        {
+            Vector3 inicio = m != null && m.inicio != null ? m.inicio.position : Vector3.zero;
+            Terrain ter = Terrain.activeTerrain;
+            int k = 0;
+            foreach (GuardiaVigia g in guardias)
+            {
+                if (g == null || g.name.Contains("Tuerto") || k >= cuantos) continue;
+                Vector3 centro = lugares[(k * 2) % lugares.Count];
+                Vector3 donde = centro;
+                for (int intento = 0; intento < 30; intento++)
+                {
+                    Vector2 d = Random.insideUnitCircle.normalized * Random.Range(12f, 17f);
+                    Vector3 p = centro + new Vector3(d.x, 0f, d.y);
+                    if (ter != null)
+                    {
+                        Vector3 tp = ter.transform.position, tam = ter.terrainData.size;
+                        float nx = (p.x - tp.x) / tam.x, nz = (p.z - tp.z) / tam.z;
+                        if (nx < 0.03f || nz < 0.03f || nx > 0.97f || nz > 0.97f) continue;
+                        if (ter.terrainData.GetSteepness(nx, nz) > 20f) continue;
+                        p.y = ter.SampleHeight(p) + tp.y;
+                    }
+                    if (MundoVivo.I != null && MundoVivo.I.HayAgua(p.x, p.z)) continue;
+                    if (m != null && m.inicio != null && (p - inicio).magnitude < 22f) continue;
+                    donde = p; break;
+                }
+                g.Reubicar(donde, 7f);
+                g.suavidad = suave;
+                g.gameObject.SetActive(true);
+                g.Reiniciar();
+                k++; activos++;
+            }
+        }
+
+        if (MundoVivo.I != null)
+        {
+            if (activos > 0 && m != null && m.meta != null) lugares.Add(m.meta.position);
+            MundoVivo.I.PonerEscondites(activos > 0 ? lugares : null);
+        }
+        if (activos > 0 && n <= 6)
+            ui.Aviso("¡Cuidado! Un encapuchado vigila. No pises su luz amarilla y escóndete en los arbustos con flores.", UIFabrica.Rojo);
     }
 
     static Quaternion MirandoA(Vector3 desde, Vector3 hacia)
@@ -389,7 +463,7 @@ public class Juego : MonoBehaviour
                     .Pista("Si un encapuchado muestra \"?\", aléjate o escóndete.");
                 break;
             case 8:
-                Obj("foto", "Fotografía las 3 pruebas", 3).Pista("Busca las luces doradas y mantén [F].")
+                Obj("foto", "Fotografía las 3 pruebas", 3).Pista("No pises la luz amarilla de los vigías. Escóndete en los arbustos con flores y espera a que pasen.")
                     .Lugar("pista_bidones", Punto("pista_bidones")).Lugar("pista_tuberia", Punto("pista_tuberia")).Lugar("pista_libro_cuentas", Punto("pista_libro_cuentas"));
                 break;
             case 9:

@@ -107,15 +107,15 @@ public static class DatosJuego
     {
         "",
         "Llegas a Pariahuanca. Habla con Mama Rosa y Taita Teodoro para saber qué le pasó al río.",
-        "Ve a la piscigranja. Habla con el Ing. Remy y escanea los 4 estanques volando con Chalwa.",
+        "Ve a la piscigranja. Habla con el Ing. Remy y escanea los 4 estanques con Chalwa. Un encapuchado ronda: ¡no dejes que te vea!",
         "¡Un encapuchado robó tus muestras! Sigue sus huellas verdes, corre con Shift y atrápalo cuando se canse.",
-        "Toma 3 muestras del río. Cuidado con la neblina tóxica: recarga tu traje en las estaciones azules.",
+        "Toma 3 muestras del río. Recarga tu traje en las estaciones azules y esquiva a los 2 encapuchados.",
         "Maneja a Chalwa y encuentra la tubería escondida. Tómale una foto como prueba.",
-        "Escucha al pueblo y responde la entrevista de la radio con la verdad.",
+        "Escucha al pueblo y responde la entrevista con la verdad. Un espía te vigila: no te dejes atrapar.",
         "Entra al bosque de noche y encuentra a Marco sin que los vigías te vean.",
-        "Entra al campamento minero y fotografía las 3 pruebas del delito.",
+        "Entra al campamento y fotografía las 3 pruebas. Esquiva la luz de los vigías y escóndete en los arbustos con flores.",
         "¡Te descubrieron! Escapa al bosque antes de que se acabe el tiempo.",
-        "Sana el río paso a paso y presenta tus pruebas a la fiscal.",
+        "Sana el río paso a paso (¡cuidado con los saboteadores!) y presenta tus pruebas a la fiscal.",
     };
 
     public static readonly string[] Capitulos =

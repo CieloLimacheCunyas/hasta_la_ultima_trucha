@@ -142,6 +142,63 @@ public class MundoVivo : MonoBehaviour
         return m;
     }
 
+    /// Material semitransparente (conos de visión de los vigías).
+    public Material MatTransparente(Color c)
+    {
+        Material m = new Material(Mat(new Color(c.r, c.g, c.b), 0f, true));
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", 0f);
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetInt("_ZWrite", 0);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.DisableKeyword("_ALPHATEST_ON");
+        m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+        m.SetColor("_BaseColor", c);
+        m.SetColor("_EmissionColor", new Color(c.r, c.g, c.b) * 0.5f);
+        return m;
+    }
+
+    // =====================================================================
+    // ARBUSTOS PARA ESCONDERSE (en los niveles con vigías)
+    // =====================================================================
+    readonly List<GameObject> escondites = new List<GameObject>();
+    Mesh mallaEscondite;
+
+    public void PonerEscondites(List<Vector3> cerca)
+    {
+        foreach (GameObject g in escondites) if (g != null) Destroy(g);
+        escondites.Clear();
+        if (cerca == null || terreno == null) return;
+        if (mallaEscondite == null) mallaEscondite = Formas.Bulto(2, 0.22f, 77);
+        Material verde = Mat(new Color(0.12f, 0.32f, 0.16f), 0.05f), flores = Mat(new Color(0.95f, 0.85f, 0.3f), 0.1f);
+        foreach (Vector3 c in cerca)
+        {
+            int puestos = 0;
+            for (int k = 0; k < 30 && puestos < 2; k++)
+            {
+                Vector2 d = Random.insideUnitCircle.normalized * Random.Range(5f, 11f);
+                if (!PuntoLibre(c.x + d.x, c.z + d.y, 1.4f, 25f, out Vector3 p)) continue;
+                GameObject g = new GameObject("Arbusto_Escondite");
+                g.transform.SetParent(transform, false);
+                g.transform.position = p;
+                Pieza("Hojas", g.transform, mallaEscondite, verde, new Vector3(0f, 0.8f, 0f), new Vector3(2.8f, 2.1f, 2.8f), true);
+                Pieza("Hojas2", g.transform, mallaEscondite, verde, new Vector3(0.7f, 0.6f, 0.5f), new Vector3(1.8f, 1.5f, 1.8f), true);
+                for (int f = 0; f < 5; f++)
+                {
+                    float a = f * 1.26f;
+                    Pieza("Flor", g.transform, mallaEscondite, flores, new Vector3(Mathf.Sin(a) * 1.25f, 1.1f + (f % 2) * 0.4f, Mathf.Cos(a) * 1.25f), Vector3.one * 0.14f);
+                }
+                BoxCollider bc = g.AddComponent<BoxCollider>();
+                bc.isTrigger = true; bc.center = new Vector3(0f, 1f, 0f); bc.size = new Vector3(2.4f, 2f, 2.4f);
+                g.AddComponent<ZonaSegura>();
+                escondites.Add(g);
+                puestos++;
+            }
+        }
+    }
+
     static GameObject Pieza(string nombre, Transform padre, Mesh malla, Material mat, Vector3 pos, Vector3 escala, bool sombra = false)
     {
         GameObject g = new GameObject(nombre);
@@ -1226,6 +1283,8 @@ public class MundoVivo : MonoBehaviour
         MoverAlpacas(t, dt);
         MoverBichos(t, dt, momento);
         MoverPortal(t);
+        if (ZonaSegura.JugadorEscondido && Juego.I != null && Juego.I.Jugando && GuardiaVigia.Todos.Count > 0 && Interfaz.I != null)
+            Interfaz.I.Ayuda("Estás escondida: los encapuchados no te ven");
         MoverConfeti(Time.unscaledDeltaTime);
 
         // los árboles se mecen con el viento
