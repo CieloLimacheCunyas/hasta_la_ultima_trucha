@@ -71,7 +71,8 @@ public class HerramientaValeria : MonoBehaviour
         Interfaz ui = Interfaz.I;
         if (Juego.I == null || !Juego.I.Jugando || ui == null || ui.Ocupada) { progreso = 0f; escaneando = false; return; }
 
-        if (puntos.Length == 0) puntos = Juego.EnValle<PuntoHerramienta>();
+        // se vuelve a revisar cada 2 segundos: el Juego puede agregar puntos nuevos (como el estanque 4)
+        if (puntos.Length == 0 || Time.frameCount % 120 == 0) puntos = Juego.EnValle<PuntoHerramienta>();
         bool conDron = dron != null && dron.Controlado;
         Vector3 desde = conDron ? dron.transform.position : transform.position;
 
