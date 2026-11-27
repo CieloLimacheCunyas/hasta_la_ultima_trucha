@@ -370,6 +370,7 @@ public class Juego : MonoBehaviour
             foreach (ParticleSystem ps in niebla) if (ps != null) ps.Stop();
         }
         CalidadAgua = rioSanado ? 100f : 10f;
+        if (n == 10 || n == 17) LucesSanar();
     }
 
     void RioToxico()
@@ -756,6 +757,11 @@ public class Juego : MonoBehaviour
         if (!Jugando) return null;
         Objetivo a = Actual;
         Vector3 desde = valeria != null ? valeria.transform.position : Vector3.zero;
+        if (a != null && a.tipo == "sanar")
+        {
+            Transform paso = Punto("sanar_" + SiguienteSanacion);   // la flecha va al paso que toca
+            if (paso != null) return paso;
+        }
         return a != null ? a.LugarPendiente(desde) : null;
     }
 
@@ -940,6 +946,7 @@ public class Juego : MonoBehaviour
         }
         p.Completar();
         SiguienteSanacion++;
+        LucesSanar();
         CalidadAgua = Mathf.Min(100f, CalidadAgua + 22.5f);
         Evento("sanar", p.id);
         if (SiguienteSanacion > 4)
@@ -950,6 +957,16 @@ public class Juego : MonoBehaviour
             foreach (ParticleSystem ps in niebla) if (ps != null) ps.Stop();
             Sonar(sfxRioSanado);
             ui.Aviso(Nivel == 17 ? "¡EL RÍO ESTÁ SANANDO! Ahora suelta las truchitas." : "¡EL RÍO ESTÁ SANANDO! Ahora presenta tus pruebas a la Fiscal.", UIFabrica.Agua);
+        }
+    }
+
+    /// Solo brilla la luz del paso que toca (barrera → canal → filtro → totora).
+    void LucesSanar()
+    {
+        foreach (PuntoHerramienta p in puntos)
+        {
+            if (p == null || p.tipo != PuntoHerramienta.Tipo.Sanar || p.marcador == null) continue;
+            p.marcador.SetActive(p.enabled && !p.Hecho && p.numero == SiguienteSanacion);
         }
     }
 

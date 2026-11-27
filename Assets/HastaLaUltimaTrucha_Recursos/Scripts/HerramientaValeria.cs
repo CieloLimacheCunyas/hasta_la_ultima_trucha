@@ -64,7 +64,9 @@ public class HerramientaValeria : MonoBehaviour
         dron = (Juego.EnValle<DronChalwa>().Length > 0 ? Juego.EnValle<DronChalwa>()[0] : null);
     }
 
-    bool Usable(PuntoHerramienta p) => p != null && p.enabled && !p.Hecho && p.tipo != PuntoHerramienta.Tipo.RecargaTraje;
+    // para sanar el río solo cuenta el paso que sigue (así nunca te ofrece el paso equivocado)
+    bool Usable(PuntoHerramienta p) => p != null && p.enabled && !p.Hecho && p.tipo != PuntoHerramienta.Tipo.RecargaTraje
+        && (p.tipo != PuntoHerramienta.Tipo.Sanar || p.numero == Juego.I.SiguienteSanacion);
 
     void Update()
     {
