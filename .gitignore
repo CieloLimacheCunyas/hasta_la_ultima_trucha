@@ -30,3 +30,8 @@
 Thumbs.db
 desktop.ini
 subida_automatica.log
+
+# Demo WebGL y capturas (muy pesados para git)
+/[Bb]uilds/
+/Builds_estado.txt
+/Capturas_Demo/
