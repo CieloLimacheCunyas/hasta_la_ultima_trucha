@@ -1,5 +1,5 @@
 // Hasta la Última Trucha – El cerebro del juego.
-// Maneja los 18 niveles: objetivos, vidas, tiempo, día/atardecer/noche, música,
+// Maneja los 20 niveles: objetivos, vidas, tiempo, día/atardecer/noche, música,
 // estrellas, guardado, fichas, logros y el final.
 using System.Collections;
 using System.Collections.Generic;
@@ -145,6 +145,7 @@ public class Juego : MonoBehaviour
         }
         angMenu = valeria != null ? valeria.transform.eulerAngles.y * Mathf.Deg2Rad : 0f;
         if (MundoVivo.I != null) { MundoVivo.I.MostrarMeta(null); MundoVivo.I.PonerEscondites(null); MundoVivo.I.Lluvia(false); }
+        PrepararCena(0);
         AplicarMomento(MarcadorNivel.Momento.Noche);   // el menú es de noche: misterio nocturno
         Musica(musMenu);
         ui.MostrarMenu();
@@ -216,7 +217,8 @@ public class Juego : MonoBehaviour
 
         ActivarJuego(true);
         if (camara != null && valeria != null) camara.CambiarObjetivo(valeria.transform, 5.5f, 1.45f);
-        Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9 || n == 12 || n == 14 || n == 16) ? musTension : (n == 10 || n == 18) ? musFinal : musExploracion);
+        Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9 || n == 12 || n == 14 || n == 16) ? musTension : (n == 10 || n == 18 || n == 20) ? musFinal : musExploracion);
+        PrepararCena(n);
         if (MundoVivo.I != null) MundoVivo.I.Lluvia(n == 14);
         if (n == 9 && sfxAlarma != null) { alarma.clip = sfxAlarma; alarma.volume = 0.25f; alarma.Play(); }
 
@@ -232,8 +234,8 @@ public class Juego : MonoBehaviour
     // Siempre hay arbustos con flores para esconderse cerca de cada objetivo.
     // ---------------------------------------------------------------------
     //   11 dos · 12 Ocín · 13 dron · 14 tormenta · 15 uno · 16 todos · 17 dos · 18 ninguno
-    static readonly int[] VigiasPorNivel = { 0, 0, 1, 0, 2, 0, 1, -1, -1, -1, 2, 2, 0, 0, 0, 1, -1, 2, 0 };
-    static readonly float[] SuavidadPorNivel = { 1f, 1f, 0.55f, 1f, 0.6f, 1f, 0.65f, 0.8f, 0.72f, 0.9f, 0.65f, 0.7f, 1f, 1f, 1f, 0.7f, 0.85f, 0.75f, 1f };
+    static readonly int[] VigiasPorNivel = { 0, 0, 1, 0, 2, 0, 1, -1, -1, -1, 2, 2, 0, 0, 0, 1, -1, 2, 0, 0, 0 };
+    static readonly float[] SuavidadPorNivel = { 1f, 1f, 0.55f, 1f, 0.6f, 1f, 0.65f, 0.8f, 0.72f, 0.9f, 0.65f, 0.7f, 1f, 1f, 1f, 0.7f, 0.85f, 0.75f, 1f, 1f, 1f };
 
     void PonerVigias(int n, MarcadorNivel m)
     {
@@ -345,7 +347,7 @@ public class Juego : MonoBehaviour
             if (p.tipo == PuntoHerramienta.Tipo.RecargaTraje && p.gameObject.activeSelf != activo) p.gameObject.SetActive(activo);
             p.Activar(activo);
             p.Reiniciar();
-            if (!activo && p.tipo == PuntoHerramienta.Tipo.Sanar && rioSanado && p.alCompletar != null) p.alCompletar.SetActive(true);
+            if (!activo && p.tipo == PuntoHerramienta.Tipo.Sanar && rioSanado && p.alCompletar != null) { p.alCompletar.SetActive(true); PonerLetreroObra(p); }
         }
 
         // pistas y fichas
@@ -441,6 +443,9 @@ public class Juego : MonoBehaviour
         NuevoNivel(carpeta, 16, N, PosDe(8, true, 256f, 248f), PosDe(9, false, 180f, 220f));
         NuevoNivel(carpeta, 17, M, PosDe(10, true, 162.2f, 184f), PosDe(4, false, 136.5f, 208f));
         NuevoNivel(carpeta, 18, A, PosDe(6, true, 96f, 64f), PosDe(10, false, 69.3f, 94.5f));
+        centroCena = LugarAbierto(94f, 66f);
+        NuevoNivel(carpeta, 19, A, PosDe(6, true, 96f, 64f), centroCena + new Vector3(0f, 0f, -5f));
+        NuevoNivel(carpeta, 20, N, centroCena + new Vector3(0f, 0f, -8f), centroCena + new Vector3(0f, 0f, 4.4f));
 
         // puntos dorados nuevos (copias de los que ya existen)
         Clonar("muestra_1", "apelacion_1", 11, 0, "tomar la muestra frente a testigos", null);
@@ -463,6 +468,11 @@ public class Juego : MonoBehaviour
         Clonar("muestra_3", "soltar_3", 17, 2, "soltar truchitas", null);
         Clonar("muestra_1", "soltar_4", 17, 3, "soltar truchitas", PosDe(5, true, 142.5f, 210f));
 
+        Clonar("muestra_1", "cosecha_1", 19, 0, "recoger papas", LugarLibre(75f, 48f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_2", 19, 1, "recoger choclos", LugarLibre(124f, 45f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_3", 19, 2, "recoger habas", LugarLibre(60f, 86f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_4", 19, 3, "traer leña para la pachamanca", LugarLibre(126f, 88f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+
         // monedas doradas de los niveles nuevos
         string[,] fichas =
         {
@@ -474,17 +484,20 @@ public class Juego : MonoBehaviour
             { "Planos que hablan", "Una presa de relaves necesita estudios de seguridad. Ocultar los riesgos pone en peligro a todo el valle." },
             { "Volver a poblar", "Antes de soltar peces hay que asegurarse de que el agua esté limpia y fría: la trucha necesita mucho oxígeno." },
             { "La última trucha", "Cuidar el agua es tarea de todos: ODS 6 (agua limpia) y ODS 15 (vida de ecosistemas)." },
+            { "La pachamanca", "Se cocina bajo tierra con piedras calientes: una tradición andina para compartir en comunidad." },
+            { "El agua es vida", "Un río sano es de todos. Cuando la comunidad se une, el agua vuelve a ser vida." },
         };
         Vector2[] dondeFicha =
         {
             new Vector2(170f, 177f), new Vector2(125f, 95f), new Vector2(262f, 238f), new Vector2(95f, 96f),
             new Vector2(60f, 58f), new Vector2(276f, 290f), new Vector2(155f, 196f), new Vector2(112f, 104f),
+            new Vector2(68f, 52f), new Vector2(centroCena.x + 6f, centroCena.z + 2f),
         };
         Interactuable molde = null;
         foreach (Interactuable it in zonas.GetComponentsInChildren<Interactuable>(true))
             if (it.tipo == Interactuable.Tipo.Ficha) { molde = it; break; }
         if (molde == null) return;
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < dondeFicha.Length; i++)
         {
             int nivel = 11 + i;
             Vector3 p = LugarLibre(dondeFicha[i].x, dondeFicha[i].y) + Vector3.up * 1.2f;
@@ -495,6 +508,69 @@ public class Juego : MonoBehaviour
             f.id = "ficha_" + nivel.ToString("00");
             f.titulo = fichas[i, 0]; f.texto = fichas[i, 1];
             f.usado = false;
+        }
+    }
+
+    Vector3 centroCena;
+
+    /// Un lugar plano y despejado para la mesa de la gran cena.
+    static Vector3 LugarAbierto(float x, float z)
+    {
+        Terrain t = Terrain.activeTerrain;
+        for (int k = 0; k < 120; k++)
+        {
+            float a = k * 0.7f, r = k * 0.45f;
+            float px = x + Mathf.Cos(a) * r, pz = z + Mathf.Sin(a) * r;
+            Vector3 p = new Vector3(px, Suelo(px, pz), pz);
+            if (t != null)
+            {
+                Vector3 tp = t.transform.position, tam = t.terrainData.size;
+                if (t.terrainData.GetSteepness((px - tp.x) / tam.x, (pz - tp.z) / tam.z) > 10f) continue;
+            }
+            bool libre = true;
+            foreach (Collider c in Physics.OverlapBox(p + Vector3.up * 1.5f, new Vector3(3.2f, 1.3f, 5.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+                if (!(c is TerrainCollider) && !c.CompareTag("Player")) { libre = false; break; }
+            if (libre) return p;
+        }
+        return new Vector3(x, Suelo(x, z), z);
+    }
+
+    // ---------- la gran cena: los vecinos se sientan a la mesa ----------
+    static readonly string[] Invitados = { "Rosa", "Teodoro", "Remy", "Juanita", "Hilario", "Lucho", "Marco", "Fiscal" };
+    readonly Dictionary<Transform, Vector3> posOriginal = new Dictionary<Transform, Vector3>();
+    readonly Dictionary<Transform, Quaternion> rotOriginal = new Dictionary<Transform, Quaternion>();
+    readonly List<Transform> sentados = new List<Transform>();
+
+    void PrepararCena(int n)
+    {
+        if (MundoVivo.I == null) return;
+        bool ver = n == 19 || n == 20;
+        MundoVivo.I.MostrarCena(centroCena, ver, n == 20);
+        // los vecinos vuelven a su lugar
+        foreach (Transform t in sentados)
+        {
+            if (t == null) continue;
+            t.position = posOriginal[t]; t.rotation = rotOriginal[t];
+            foreach (Caminante c in t.GetComponentsInChildren<Caminante>(true)) c.enabled = true;
+        }
+        sentados.Clear();
+        if (n != 20) return;
+        int i = 0;
+        foreach (string nombre in Invitados)
+        {
+            Transform t = Buscar(nombre);
+            if (t == null || i >= MundoVivo.I.Asientos.Count - 1) continue;
+            if (!posOriginal.ContainsKey(t)) { posOriginal[t] = t.position; rotOriginal[t] = t.rotation; }
+            foreach (Caminante c in t.GetComponentsInChildren<Caminante>(true)) c.enabled = false;
+            Vector3 a = MundoVivo.I.Asientos[i];
+            Vector3 afuera = new Vector3(Mathf.Sign(a.x - centroCena.x) * 0.55f, 0f, 0f);
+            Vector3 p = a + afuera; p.y = Suelo(p.x, p.z);
+            t.position = p;
+            Vector3 mira = centroCena - p; mira.y = 0f;
+            mira = new Vector3(mira.x, 0f, 0f);
+            if (mira.sqrMagnitude > 0.01f) t.rotation = Quaternion.LookRotation(mira);
+            sentados.Add(t);
+            i++;
         }
     }
 
@@ -718,6 +794,20 @@ public class Juego : MonoBehaviour
                     .Lugar("soltar_1", Punto("soltar_1")).Lugar("soltar_2", Punto("soltar_2")).Lugar("soltar_3", Punto("soltar_3")).Lugar("soltar_4", Punto("soltar_4"))
                     .Pista("Párate en cada luz dorada junto al agua y mantén [F].");
                 break;
+            case 19:
+                Obj("hablar", "Habla con Mama Rosa: ¡hay pachamanca!").Lugar("Rosa", Buscar("Rosa")).Pista("Acércate a Mama Rosa y pulsa [E].");
+                Obj("muestra", "Recoge papas, choclos, habas y leña", 4)
+                    .Lugar("cosecha_1", Punto("cosecha_1")).Lugar("cosecha_2", Punto("cosecha_2")).Lugar("cosecha_3", Punto("cosecha_3")).Lugar("cosecha_4", Punto("cosecha_4"))
+                    .Pista("Están en las chacras alrededor del pueblo. Párate en cada luz dorada y mantén [F].");
+                Obj("hablar", "Invita a 3 vecinos a la cena", 3)
+                    .Lugar("Hilario", Buscar("Hilario")).Lugar("Lucho", Buscar("Lucho")).Lugar("Teodoro", Buscar("Teodoro"))
+                    .Pista("Invita a Don Hilario, a Lucho y a Taita Teodoro [E].");
+                break;
+            case 20:
+                Obj("hablar", "Conversa con 4 amigos en la cena", 4)
+                    .Lugar("Rosa", Buscar("Rosa")).Lugar("Teodoro", Buscar("Teodoro")).Lugar("Remy", Buscar("Remy")).Lugar("Juanita", Buscar("Juanita"))
+                    .Pista("Todos están en la mesa. Acércate a Mama Rosa, Taita Teodoro, Remy y Juanita y pulsa [E].");
+                break;
             case 18:
                 Obj("hablar", "Reúne a 3 testigos del pueblo", 3)
                     .Lugar("Rosa", Buscar("Rosa")).Lugar("Teodoro", Buscar("Teodoro")).Lugar("Juanita", Buscar("Juanita"))
@@ -732,6 +822,8 @@ public class Juego : MonoBehaviour
             string meta = n == 7 ? "Llega al borde del campamento sin que te atrapen"
                         : n == 9 || n == 16 ? "¡Escapa al bosque sin que te atrapen!"
                         : n == 14 ? "¡Corre al refugio del local comunal!"
+                        : n == 19 ? "Lleva todo a la mesa de la plaza"
+                        : n == 20 ? "Ve a la cabecera de la mesa y haz el brindis"
                         : "Entra al círculo de luz dorada (la meta)";
             Obj("meta", meta).Lugar(n.ToString(), m.meta).Pista("Sigue la flecha dorada hasta el anillo de luz.");
         }
@@ -815,7 +907,11 @@ public class Juego : MonoBehaviour
                 ui.Aviso("Remy te presta a Chalwa. Pulsa [C] para volar con él.", UIFabrica.Turquesa);
             }
         }
-        if (Actual == null && Nivel != DatosJuego.TotalNiveles) StartCoroutine(Completar());
+        if (Actual == null)
+        {
+            if (Nivel == 20) StartCoroutine(CenaFinal());
+            else if (Nivel != 18) StartCoroutine(Completar());
+        }
     }
 
     // =====================================================================
@@ -945,6 +1041,7 @@ public class Juego : MonoBehaviour
             return;
         }
         p.Completar();
+        PonerLetreroObra(p);
         SiguienteSanacion++;
         LucesSanar();
         CalidadAgua = Mathf.Min(100f, CalidadAgua + 22.5f);
@@ -958,6 +1055,22 @@ public class Juego : MonoBehaviour
             Sonar(sfxRioSanado);
             ui.Aviso(Nivel == 17 ? "¡EL RÍO ESTÁ SANANDO! Ahora suelta las truchitas." : "¡EL RÍO ESTÁ SANANDO! Ahora presenta tus pruebas a la Fiscal.", UIFabrica.Agua);
         }
+    }
+
+    static readonly string[,] Obras =
+    {
+        { "", "" },
+        { "Barrera de piedras", "Frena el agua sucia que baja del cerro" },
+        { "Canal de desvío", "Lleva el agua contaminada lejos del río" },
+        { "Filtro de carbón", "Atrapa el veneno que queda en el agua" },
+        { "Totora en las orillas", "Sus raíces limpian el agua y protegen la orilla" },
+    };
+
+    void PonerLetreroObra(PuntoHerramienta p)
+    {
+        if (p == null || p.alCompletar == null || MundoVivo.I == null) return;
+        int k = Mathf.Clamp(p.numero, 1, 4);
+        MundoVivo.I.Letrero(p.alCompletar.transform, Obras[k, 0], Obras[k, 1], 2.6f);
     }
 
     /// Solo brilla la luz del paso que toca (barrera → canal → filtro → totora).
@@ -1024,8 +1137,13 @@ public class Juego : MonoBehaviour
         if (dron != null) dron.SoltarControl();
         Sonar(sfxNivelCompletado);
         ui.Celebrar("¡NIVEL COMPLETADO!", DatosJuego.NombresNiveles[Nivel], est);
-        if (MundoVivo.I != null && valeria != null) MundoVivo.I.Celebrar(valeria.transform.position);
+        if (MundoVivo.I != null && valeria != null)
+        {
+            MundoVivo.I.Celebrar(valeria.transform.position);
+            MundoVivo.I.Fuegos(valeria.transform.position + valeria.transform.forward * 18f, 3.5f);
+        }
         if (MundoVivo.I != null) MundoVivo.I.MostrarMeta(null);
+        Vector3 pieValeria = valeria != null ? valeria.transform.position : Vector3.zero;
         Camera c = Camera.main;
         if (c != null && valeria != null)
         {
@@ -1041,12 +1159,66 @@ public class Juego : MonoBehaviour
                 Vector3 pos = centro + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * r + Vector3.up * Mathf.Lerp(1.6f, 0.9f, t / 3.2f);
                 c.transform.position = Vector3.Lerp(c.transform.position, pos, Time.unscaledDeltaTime * 4f);
                 c.transform.rotation = Quaternion.Slerp(c.transform.rotation, Quaternion.LookRotation(centro - c.transform.position), Time.unscaledDeltaTime * 6f);
+                // Valeria salta de alegría
+                if (t < 1.8f) valeria.transform.position = pieValeria + Vector3.up * Mathf.Abs(Mathf.Sin(t * 7f)) * 0.35f;
+                else valeria.transform.position = pieValeria;
                 yield return null;
             }
+            valeria.transform.position = pieValeria;
         }
         else yield return new WaitForSecondsRealtime(2.5f);
         ActivarJuego(false);
         ui.NivelCompletado(Nivel, DatosJuego.NombresNiveles[Nivel], est, vidasPerdidas, TieneFicha("ficha_" + Nivel.ToString("00")));
+    }
+
+    // ---------- nivel 20: el gran final ----------
+    IEnumerator CenaFinal()
+    {
+        terminado = true;
+        int est = 1 + (vidasPerdidas == 0 ? 1 : 0) + (TieneFicha("ficha_20") ? 1 : 0);
+        Guardar(20, est);
+        Logro("fiesta");
+        if (valeria != null) valeria.bloqueado = true;
+        if (camara != null) camara.enabled = false;
+        Sonar(sfxRioSanado != null ? sfxRioSanado : sfxNivelCompletado);
+        Musica(musFinal);
+        if (MundoVivo.I != null)
+        {
+            MundoVivo.I.MostrarMeta(null);
+            MundoVivo.I.Fuegos(centroCena + new Vector3(0f, 0f, 14f), 14f);
+            MundoVivo.I.Celebrar(centroCena + Vector3.up * 0.8f);
+        }
+        ui.Celebrar("¡GRACIAS POR SALVAR EL YURACYACU!", "Hasta la Última Trucha", est);
+        // todos brincan de alegría alrededor de la mesa mientras la cámara gira
+        var base_ = new Dictionary<Transform, Vector3>();
+        foreach (Transform t in sentados) if (t != null) base_[t] = t.position;
+        if (valeria != null) base_[valeria.transform] = valeria.transform.position;
+        Camera c = Camera.main;
+        float tiempo = 0f;
+        bool segundoCartel = false;
+        while (tiempo < 10f)
+        {
+            tiempo += Time.unscaledDeltaTime;
+            int k = 0;
+            foreach (var par in base_)
+            {
+                float fase = k++ * 0.7f;
+                par.Key.position = par.Value + Vector3.up * Mathf.Max(0f, Mathf.Sin(tiempo * 5f + fase)) * 0.3f;
+            }
+            if (c != null)
+            {
+                float a = tiempo * 0.35f;
+                Vector3 objetivo = centroCena + new Vector3(Mathf.Sin(a) * 10f, 4.5f + Mathf.Sin(tiempo * 0.4f), Mathf.Cos(a) * 10f);
+                c.transform.position = Vector3.Lerp(c.transform.position, objetivo, Time.unscaledDeltaTime * 2f);
+                c.transform.rotation = Quaternion.Slerp(c.transform.rotation, Quaternion.LookRotation(centroCena + Vector3.up * 1.5f - c.transform.position), Time.unscaledDeltaTime * 3f);
+            }
+            if (tiempo > 3.6f && !segundoCartel) { segundoCartel = true; ui.Celebrar("EL AGUA ES VIDA", "Gracias por jugar", est); }
+            yield return null;
+        }
+        foreach (var par in base_) par.Key.position = par.Value;
+        ActivarJuego(false);
+        IrAlMenu();
+        ui.Creditos();
     }
 
     public void SiguienteNivel()

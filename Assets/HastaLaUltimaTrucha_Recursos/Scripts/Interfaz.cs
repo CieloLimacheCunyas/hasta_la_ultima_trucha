@@ -934,7 +934,7 @@ public class Interfaz : MonoBehaviour
     // ---------- nivel completado ----------
     public void NivelCompletado(int n, string nombre, int estrellas, int vidasPerdidas, bool ficha)
     {
-        RectTransform t = NuevoModal("Completado", new Vector2(1000, 760));
+        RectTransform t = NuevoModal("Completado", new Vector2(1100, 960));
         Titulo(t, "¡NIVEL COMPLETADO!", -60, UIFabrica.Oro, 58);
         Parrafo(t, n + ".  " + nombre, -130, 50, Color.white, 32);
         for (int i = 0; i < 3; i++)
@@ -949,6 +949,20 @@ public class Interfaz : MonoBehaviour
                       + (vidasPerdidas == 0 ? "<color=#7fe0d8>•</color>  Sin perder vidas" : "<color=#888888>•  Perdiste " + vidasPerdidas + (vidasPerdidas == 1 ? " vida" : " vidas") + "</color>") + "\n"
                       + (ficha ? "<color=#7fe0d8>•</color>  Encontraste la Ficha del río " + n : "<color=#888888>•  Te faltó la Ficha del río " + n + "</color>");
         Parrafo(t, lineas, -420, 140, Color.white, 27);
+        // la historia: qué lograste y qué viene
+        string logrado = n < DatosJuego.Logrados.Length ? DatosJuego.Logrados[n] : "";
+        Image hist = UIFabrica.Tarjeta("Historia", t, 0.97f);
+        UIFabrica.Poner(hist.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -575), new Vector2(980, 170));
+        Text ht = UIFabrica.Texto("Titulo", hist.transform, "LO QUE LOGRASTE", 20, UIFabrica.Oro, TextAnchor.UpperLeft, true);
+        UIFabrica.Poner(ht.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -16), new Vector2(600, 28));
+        Text hx = UIFabrica.Texto("Texto", hist.transform, logrado, 24, Color.white, TextAnchor.UpperLeft);
+        UIFabrica.Poner(hx.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -48), new Vector2(930, 70));
+        if (n < DatosJuego.TotalNiveles)
+        {
+            Text hv = UIFabrica.Texto("Viene", hist.transform, "Lo que viene:  " + (n + 1) + ". " + DatosJuego.NombresNiveles[n + 1], 21, new Color(0.78f, 0.74f, 1f), TextAnchor.UpperLeft, true);
+            UIFabrica.Poner(hv.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(26, -126), new Vector2(930, 30));
+        }
+        hist.gameObject.AddComponent<Aparecer>().retraso = 1.2f;
         if (n < DatosJuego.TotalNiveles)
         {
             BotonEn(t, "Repetir", false, new Vector2(-320, 80), new Vector2(260, 86), () => { CerrarYJugar(); Juego.I.ReiniciarNivel(); });
@@ -985,8 +999,17 @@ public class Interfaz : MonoBehaviour
                 -590, 50, UIFabrica.Crema, 24);
         Parrafo(t, "Este juego está inspirado en un caso real ocurrido en Pariahuanca, Junín. Cuidar el agua es tarea de todos (ODS 6 y ODS 15).",
                 -650, 80, new Color(1, 1, 1, 0.6f), 22);
-        BotonEn(t, "Créditos", false, new Vector2(-200, 80), new Vector2(320, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); Creditos(); });
-        BotonEn(t, "Menú principal", true, new Vector2(200, 80), new Vector2(380, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); });
+        if (Juego.I.Nivel < DatosJuego.TotalNiveles)
+        {
+            BotonEn(t, "Créditos", false, new Vector2(-420, 80), new Vector2(260, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); Creditos(); });
+            BotonEn(t, "¡A celebrar con el pueblo!", true, new Vector2(0, 80), new Vector2(520, 90), () => { CerrarYJugar(); Juego.I.Jugar(Juego.I.Nivel + 1); });
+            BotonEn(t, "Menú", false, new Vector2(420, 80), new Vector2(220, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); });
+        }
+        else
+        {
+            BotonEn(t, "Créditos", false, new Vector2(-200, 80), new Vector2(320, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); Creditos(); });
+            BotonEn(t, "Menú principal", true, new Vector2(200, 80), new Vector2(380, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); });
+        }
     }
 
     // ---------- pausa ----------
@@ -1231,14 +1254,14 @@ public class Interfaz : MonoBehaviour
         for (int n = 1; n <= DatosJuego.TotalNiveles; n++)
         {
             int nivel = n;
-            int col = (n - 1) % 6, fila = (n - 1) / 6;
+            int col = (n - 1) % 7, fila = (n - 1) / 7;
             bool abierto = n <= j.NivelDesbloqueado;
             Image c = UIFabrica.Panel("Nivel" + n, t, abierto ? new Color(0.14f, 0.12f, 0.3f) : new Color(0.08f, 0.08f, 0.13f));
-            UIFabrica.Poner(c.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2((col - 2.5f) * 276, -108 - fila * 248), new Vector2(262, 230));
+            UIFabrica.Poner(c.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2((col - 3f) * 244, -108 - fila * 248), new Vector2(232, 230));
             Text num = UIFabrica.Texto("Num", c.transform, n.ToString(), 60, abierto ? UIFabrica.Oro : new Color(1, 1, 1, 0.2f), TextAnchor.UpperCenter, true);
-            UIFabrica.Poner(num.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(250, 76));
+            UIFabrica.Poner(num.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -4), new Vector2(220, 76));
             Text nom = UIFabrica.Texto("Nombre", c.transform, DatosJuego.NombresNiveles[n], 22, abierto ? Color.white : new Color(1, 1, 1, 0.3f), TextAnchor.UpperCenter, true);
-            UIFabrica.Poner(nom.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -80), new Vector2(240, 64));
+            UIFabrica.Poner(nom.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -80), new Vector2(214, 64));
             if (abierto)
             {
                 for (int s = 0; s < 3; s++)
@@ -1275,9 +1298,9 @@ public class Interfaz : MonoBehaviour
             bool tiene = Juego.TieneFicha(id);
             Interactuable f = null;
             foreach (Interactuable it in todas) if (it.id == id) { f = it; break; }
-            int col = (n - 1) % 3, fila = (n - 1) / 3;
+            int col = (n - 1) % 4, fila = (n - 1) / 4;
             Image c = UIFabrica.Panel("F" + n, t, tiene ? new Color(1f, 0.93f, 0.75f) : new Color(0.9f, 0.86f, 0.78f));
-            UIFabrica.Poner(c.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2((col - 1) * 560, -104 - fila * 128), new Vector2(545, 120));
+            UIFabrica.Poner(c.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2((col - 1.5f) * 425, -104 - fila * 152), new Vector2(415, 144));
             Image moneda = UIFabrica.Icono("Moneda", c.transform, UIFabrica.Circulo, tiene ? UIFabrica.Oro : new Color(0.6f, 0.6f, 0.6f, 0.5f));
             UIFabrica.Poner(moneda.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(18, 0), new Vector2(64, 64));
             Text num = UIFabrica.Texto("Num", moneda.transform, n.ToString(), 30, tiene ? new Color(0.45f, 0.28f, 0.1f) : Color.white, TextAnchor.MiddleCenter, true);
@@ -1285,9 +1308,9 @@ public class Interfaz : MonoBehaviour
             string titulo = tiene && f != null ? f.titulo : "Ficha " + n + ":  ???";
             string texto = tiene && f != null ? f.texto : "Búscala en el nivel " + n + ". Brilla y flota.";
             Text a = UIFabrica.Texto("Titulo", c.transform, titulo, 23, new Color(0.35f, 0.2f, 0.1f), TextAnchor.UpperLeft, true);
-            UIFabrica.Poner(a.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(94, -8), new Vector2(440, 30));
+            UIFabrica.Poner(a.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, -8), new Vector2(312, 30));
             Text b = UIFabrica.Texto("Texto", c.transform, texto, 16, new Color(0.25f, 0.2f, 0.15f));
-            UIFabrica.Poner(b.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(94, -36), new Vector2(440, 82));
+            UIFabrica.Poner(b.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(92, -38), new Vector2(312, 104));
         }
         Volver(t, false);
     }
@@ -1403,12 +1426,12 @@ public class Interfaz : MonoBehaviour
     // ---------- Cuaderno de campo (manual) ----------
     static readonly string[] PaginasManual =
     {
-        "<b>Tu misión</b>\n\nEres la <color=#2b8f8a><b>Dra. Valeria Kunya</b></color>, bióloga. En el río Yuracyacu murieron más de 2 millones de truchas por un derrame de cianuro.\n\nInvestiga qué pasó, consigue pruebas, ayuda al pueblo y <b>sana el río</b> a lo largo de 18 niveles.",
+        "<b>Tu misión</b>\n\nEres la <color=#2b8f8a><b>Dra. Valeria Kunya</b></color>, bióloga. En el río Yuracyacu murieron más de 2 millones de truchas por un derrame de cianuro.\n\nInvestiga qué pasó, consigue pruebas, ayuda al pueblo y <b>sana el río</b> a lo largo de 20 niveles.",
         "<b>Cómo moverte</b>\n\n<b>W A S D</b> o flechas: caminar\n<b>Shift</b>: correr\n<b>Espacio</b>: saltar\n<b>Clic derecho + mouse</b>: girar la cámara\n<b>Rueda del mouse</b>: acercar o alejar\n<b>Esc</b>: pausa",
         "<b>Tus herramientas</b>\n\n<b>E</b>: hablar con las personas, examinar pistas y recoger Fichas del río.\n<b>F</b> (mantener): escanear el agua, tomar muestras, sacar fotos y construir.\n<b>C</b>: manejar a Chalwa, el dron (cuando estés cerca).",
         "<b>Cómo no perderte</b>\n\nArriba a la izquierda ves tus <b>objetivos</b>. La <color=#c98a00><b>flecha dorada</b></color> junto a Valeria y el <color=#c98a00><b>faro de luz</b></color> te muestran a dónde ir.\n\nCuando terminas las tareas, llega a la <b>meta</b> para pasar de nivel.",
         "<b>Peligros</b>\n\nTienes <color=#d9443f><b>3 vidas</b></color> por nivel.\n• Los <b>encapuchados</b> te buscan con linterna: <color=#c98a00>?</color> sospechan, <color=#d9443f>!</color> te persiguen. Escóndete en las casas.\n• Si corres cerca, te escuchan.\n• La <b>niebla de cianuro</b> gasta tu traje: recárgalo en las estaciones azules.",
-        "<b>Estrellas y Fichas</b>\n\nCada nivel da hasta <b>3 estrellas</b>:\n1. Terminar el nivel.\n2. No perder ninguna vida.\n3. Encontrar la <color=#c98a00><b>Ficha del río</b></color> (moneda dorada que flota).\n\nLas 18 fichas cuentan datos sobre el caso y el cuidado del agua, y ayudan a conseguir el mejor final.",
+        "<b>Estrellas y Fichas</b>\n\nCada nivel da hasta <b>3 estrellas</b>:\n1. Terminar el nivel.\n2. No perder ninguna vida.\n3. Encontrar la <color=#c98a00><b>Ficha del río</b></color> (moneda dorada que flota).\n\nLas 20 fichas cuentan datos sobre el caso y el cuidado del agua, y ayudan a conseguir el mejor final.",
     };
 
     public void MostrarManual(Action alTerminar)

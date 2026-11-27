@@ -96,14 +96,14 @@ public class Prueba
 
 public static class DatosJuego
 {
-    public const int TotalNiveles = 18;
+    public const int TotalNiveles = 20;
 
     public static readonly string[] NombresNiveles =
     {
         "", "Llegada", "La piscigranja", "El ladrón de muestras", "El río enfermo", "Bajo el agua",
         "La voz del pueblo", "El bosque de los vigías", "El campamento", "La gran huida", "Sanar el río",
         "La apelación", "El espía de la noche", "Ojos en el cielo", "La tormenta", "Debate en la radio",
-        "El libro secreto", "El río renace", "La última trucha"
+        "El libro secreto", "El río renace", "La última trucha", "Pachamanca para todos", "La cena del pueblo"
     };
 
     /// Lo que tienes que hacer en cada nivel (sale 5 segundos al empezar).
@@ -128,6 +128,8 @@ public static class DatosJuego
         "Vuelve al campamento de noche y fotografía los documentos secretos. Todos los vigías están despiertos.",
         "Sana el río otra vez y suelta truchitas en 4 lugares limpios. ¡Mira cómo vuelve la vida!",
         "Reúne a 3 testigos del pueblo y presenta tus nuevas pruebas en la gran audiencia final.",
+        "¡Ganamos! El pueblo prepara una pachamanca. Ayuda a Mama Rosa: recoge los ingredientes e invita a los vecinos.",
+        "Es la noche de la gran cena. Siéntate con todos, escucha lo que cada uno quiere decirte y haz el brindis final.",
     };
 
     public static readonly string[] Capitulos =
@@ -138,7 +140,34 @@ public static class DatosJuego
         "Capítulo 4 · Sanar el río",
         "Capítulo 5 · La apelación", "Capítulo 5 · La apelación", "Capítulo 5 · La apelación",
         "Capítulo 6 · La tormenta", "Capítulo 6 · La tormenta", "Capítulo 6 · La tormenta",
-        "Capítulo 7 · El río renace", "Capítulo 7 · El río renace"
+        "Capítulo 7 · El río renace", "Capítulo 7 · El río renace",
+        "Epílogo · La fiesta del agua", "Epílogo · La fiesta del agua"
+    };
+
+    /// Lo que lograste en cada nivel (sale en la ventana de "Nivel completado").
+    public static readonly string[] Logrados =
+    {
+        "",
+        "Descubriste que una niebla verde bajó del cerro y que alguien no quiere visitas allá arriba.",
+        "El escáner lo confirmó: cianuro. Y el estanque 4, con agua de manantial, demostró que el veneno llegó por el río.",
+        "Recuperaste tus muestras. Ocín confesó que alguien de la mina le pagó.",
+        "Tus 3 muestras del río tienen cianuro: ya tienes pruebas de laboratorio.",
+        "Chalwa encontró la tubería escondida que llevaba el veneno al río.",
+        "El pueblo confía en ti: ahora todos saben qué hacer y qué no hacer con el agua.",
+        "Marco te mostró el camino secreto hacia el campamento minero.",
+        "Fotografiaste los bidones, la tubería y el libro de cuentas. ¡Pruebas reales!",
+        "Escapaste del campamento con todas las pruebas a salvo.",
+        "El río empezó a sanar y la fiscal abrió el caso... pero la minera apeló.",
+        "Tomaste muestras nuevas frente a testigos: nadie podrá decir que son falsas.",
+        "Recuperaste el disco duro. Ocín dijo que lo mandó el abogado Juvall.",
+        "Chalwa fotografió desde el aire los bidones, la oficina y los camiones.",
+        "Avisaste a todas las familias a tiempo. Nadie salió herido en la tormenta.",
+        "Ganaste el debate: el pueblo entiende qué es un relave y por qué hay que vigilar el río.",
+        "Los documentos secretos prueban que la minera sabía que la presa no era segura.",
+        "El río volvió a correr limpio y las truchitas nadan otra vez en el Yuracyacu.",
+        "La justicia llegó al valle.",
+        "Todo está listo para la gran pachamanca. ¡El pueblo entero vendrá!",
+        "Gracias por salvar el Yuracyacu.",
     };
 
     // ---------- Nivel 2: el escáner ----------
@@ -240,13 +269,14 @@ public static class DatosJuego
     public static readonly string[,] Logros =
     {
         { "primera_ficha", "Primer hallazgo", "Recoge tu primera Ficha del río." },
-        { "todas_fichas", "Guardiana del río", "Reúne las 18 Fichas del río." },
+        { "todas_fichas", "Guardiana del río", "Reúne las 20 Fichas del río." },
         { "sin_ser_visto", "Sombra del bosque", "Termina el nivel 7 sin perder vidas." },
         { "voz_pueblo", "La voz del pueblo", "Termina la entrevista con 100 % de confianza." },
         { "rio_sanado", "Río sanado", "Consigue el mejor final." },
-        { "perfecto", "Investigadora perfecta", "Consigue las 54 estrellas." },
+        { "perfecto", "Investigadora perfecta", "Consigue las 60 estrellas." },
         { "truchas_libres", "Vuelve la vida", "Suelta truchitas en el río (nivel 17)." },
         { "tormenta", "Salvavidas", "Avisa a todas las familias en la tormenta sin perder vidas." },
+        { "fiesta", "Gracias, doctora", "Celebra la gran cena con todo el pueblo." },
     };
 
     // ---------- Diálogos según el nivel ----------
@@ -333,6 +363,23 @@ public static class DatosJuego
                 if (Es("Juanita")) return new[] { "¡Yo también quiero hablar en la audiencia!", "V:Cuéntales lo de tu mural, Juanita. Los niños también defienden el río." };
                 if (Es("Hilario")) return new[] { "Mis paltas ya se riegan con agua limpia, doctora.", "V:Cuénteselo a la fiscal, Don Hilario. Eso también es una prueba." };
                 if (Es("Fiscal")) return new[] { "Doctora Kunya, la audiencia final empieza pronto.", "V:Estoy reuniendo a mis testigos, fiscal.", "Tráigalos y luego venga con sus pruebas." };
+                break;
+            case 19:
+                if (Es("Rosa")) return new[] { "¡Doctorcita! Vamos a hacer una pachamanca para todo el pueblo.", "V:¡Qué alegría, Mama Rosa! ¿Cómo la ayudo?", "Traiga papas, choclos y habas de las chacras, y leña para las piedras calientes.", "V:¡Voy volando! Luego invito a los vecinos.", "Invite a Don Hilario, a Lucho y a Taita Teodoro. ¡Nadie se puede quedar sin comer!" };
+                if (Es("Hilario")) return new[] { "¿Una pachamanca? ¡Llevo paltas de mi chacra, ahora que se riegan con agua limpia!", "V:¡Lo esperamos esta noche, Don Hilario!" };
+                if (Es("Lucho")) return new[] { "¡Lo anunciaré en la radio: todo Pariahuanca está invitado!", "V:Gracias, Lucho. Que vengan todos." };
+                if (Es("Teodoro")) return new[] { "Hija, en mis tiempos celebrábamos al agua con una fiesta. Hoy volveremos a hacerlo.", "V:Entonces esta noche será una fiesta del agua, Taita." };
+                if (Es("Juanita")) return new[] { "¡Yo ayudo a poner los platos, doctora!", "V:¡Gracias, Juanita! Eres la mejor ayudante." };
+                break;
+            case 20:
+                if (Es("Rosa")) return new[] { "Doctora, cuando usted llegó yo había perdido la esperanza.", "V:La esperanza la trajo usted, Mama Rosa, con sus fotos de la niebla verde.", "Entonces la trajimos juntas. ¡Salud por eso!" };
+                if (Es("Teodoro")) return new[] { "Hija, setenta años mirando este río... y hoy lo vuelvo a ver vivo.", "V:Gracias por su mapa y por sus consejos, Taita.", "Los abuelos decían: quien cuida el agua, cuida la vida. Tú lo hiciste." };
+                if (Es("Remy")) return new[] { "Doctora, los últimos análisis salieron perfectos. El agua está limpia.", "V:Sin usted y sin Chalwa no lo habría logrado, Remy.", "Chalwa le manda saludos. Creo que la va a extrañar." };
+                if (Es("Juanita")) return new[] { "¡Doctora! ¡Hoy vi una trucha saltar en el río!", "V:¿De verdad? ¡Esa es la mejor noticia del mundo, Juanita!", "Cuando sea grande quiero ser bióloga como usted." };
+                if (Es("Hilario")) return new[] { "Pruebe estas paltas, doctora. Crecieron con agua limpia.", "V:¡Deliciosas, Don Hilario!" };
+                if (Es("Lucho")) return new[] { "Esta noche la radio solo pone huaynos. ¡A celebrar!", "V:¡Que suene la música, Lucho!" };
+                if (Es("Marco")) return new[] { "Doctora, el bosque está tranquilo. Los vigías se fueron.", "V:Gracias por guiarme, Marco. Fuiste muy valiente." };
+                if (Es("Fiscal")) return new[] { "Doctora Kunya, el caso queda en manos de la justicia. Gracias por su trabajo.", "V:Gracias a usted, fiscal, por escuchar al pueblo." };
                 break;
         }
         return null;

@@ -88,6 +88,8 @@ public class MundoVivo : MonoBehaviour
         try { CrearAlpacas(); } catch (System.Exception e) { Debug.LogWarning("Alpacas: " + e.Message); }
         try { CrearOvejas(); } catch (System.Exception e) { Debug.LogWarning("Ovejas: " + e.Message); }
         try { CrearGallinas(); } catch (System.Exception e) { Debug.LogWarning("Gallinas: " + e.Message); }
+        try { CrearPerros(); } catch (System.Exception e) { Debug.LogWarning("Perros: " + e.Message); }
+        try { CrearPatos(); } catch (System.Exception e) { Debug.LogWarning("Patos: " + e.Message); }
         try { CrearBichos(); } catch (System.Exception e) { Debug.LogWarning("Bichos: " + e.Message); }
         try { CrearMisterio(); } catch (System.Exception e) { Debug.LogWarning("Misterio: " + e.Message); }
 
@@ -262,9 +264,24 @@ public class MundoVivo : MonoBehaviour
         return n.Contains("Agua") || n == "Rio" || n.StartsWith("Rio_");
     }
 
+    readonly List<Vector3> aguaRio = new List<Vector3>();
+
+    /// El punto del río más cercano (sobre la superficie del agua).
+    public bool PuntoDeAgua(Vector3 cerca, float maxDist, out Vector3 punto)
+    {
+        punto = cerca; float mejor = maxDist * maxDist; bool hay = false;
+        foreach (Vector3 v in aguaRio)
+        {
+            float d = (v.x - cerca.x) * (v.x - cerca.x) + (v.z - cerca.z) * (v.z - cerca.z);
+            if (d < mejor) { mejor = d; punto = v; hay = true; }
+        }
+        return hay;
+    }
+
     void Rasterizar(Mesh m, Transform t)
     {
         Vector3[] v = m.vertices; int[] tri = m.triangles;
+        for (int i = 0; i < v.Length; i += 3) aguaRio.Add(t.TransformPoint(v[i]));
         int nx = celdasAgua.GetLength(0), nz = celdasAgua.GetLength(1);
         for (int i = 0; i + 2 < tri.Length; i += 3)
         {
@@ -428,10 +445,11 @@ public class MundoVivo : MonoBehaviour
     void AguaQueSeMueve()
     {
         Texture2D ondas = Formas.TexturaOndas(128);
+        Texture2D relieve = Formas.NormalOndas(128);
         foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (!EsAgua(r) || r is ParticleSystemRenderer) continue;
-            aguas.Add(new AguaViva(r, ondas));
+            aguas.Add(new AguaViva(r, ondas, relieve));
         }
     }
 
@@ -447,7 +465,7 @@ public class MundoVivo : MonoBehaviour
         Vector2 off;
         int cuadro;
 
-        public AguaViva(Renderer r, Texture2D ondas)
+        public AguaViva(Renderer r, Texture2D ondas, Texture2D relieve)
         {
             m = r.material;   // copia propia
             Bounds b = r.bounds;
@@ -459,7 +477,14 @@ public class MundoVivo : MonoBehaviour
                 Vector2 rep = new Vector2(Mathf.Max(1f, b.size.x / 6f), Mathf.Max(1f, b.size.z / 6f));
                 m.SetTextureScale("_BaseMap", rep);
             }
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.9f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.93f);
+            // relieve de olas: el sol y el cielo brillan sobre el agua como en la realidad
+            if (m.HasProperty("_BumpMap"))
+            {
+                m.SetTexture("_BumpMap", relieve);
+                m.EnableKeyword("_NORMALMAP");
+                if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.8f);
+            }
 
             mf = r.GetComponent<MeshFilter>();
             Mesh orig = mf != null ? mf.sharedMesh : null;
@@ -587,6 +612,7 @@ public class MundoVivo : MonoBehaviour
     class Pez
     {
         public Transform t, cola; public Vector3 centro; public Vector2 mitad; public float y, vel, rumbo, giro, fase, cambio, salto = -1f, proximoSalto; public bool sano = true;
+        public bool enRio, pato; public Vector3 desde; public float entrada = 1f;
     }
 
     void CrearPeces()
@@ -681,11 +707,27 @@ public class MundoVivo : MonoBehaviour
         {
             if (p.t == null) continue;
             Vector3 pos = p.t.position;
+            if (p.entrada < 1f)
+            {
+                // la truchita salta desde la orilla y cae al agua
+                p.entrada += dt / 1.1f;
+                float k = Mathf.Clamp01(p.entrada);
+                Vector3 hacia = p.centro + (p.desde - p.centro).normalized * 0.4f;
+                Vector3 q = Vector3.Lerp(p.desde, new Vector3(hacia.x, p.y, hacia.z), k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 1.4f;
+                Vector3 dirSalto = q - pos;
+                p.t.position = q;
+                if (dirSalto.sqrMagnitude > 0.0001f) p.t.rotation = Quaternion.LookRotation(dirSalto);
+                if (k >= 1f) p.rumbo = p.t.eulerAngles.y;
+                continue;
+            }
             // gira suave al azar y da la vuelta antes de llegar a la pared
             p.cambio -= dt;
-            if (p.cambio < 0f) { p.giro = Random.Range(-60f, 60f); p.cambio = Random.Range(1f, 3.5f); p.vel = p.sano ? Random.Range(0.7f, 1.6f) : Random.Range(0.15f, 0.45f); }
+            if (p.cambio < 0f) { p.giro = Random.Range(-60f, 60f); p.cambio = Random.Range(1f, 3.5f); p.vel = p.pato ? Random.Range(0.2f, 0.6f) : p.sano ? Random.Range(0.7f, 1.6f) : Random.Range(0.15f, 0.45f); }
             Vector3 alCentro = p.centro - pos; alCentro.y = 0f;
-            bool cercaPared = Mathf.Abs(pos.x - p.centro.x) > p.mitad.x * 0.85f || Mathf.Abs(pos.z - p.centro.z) > p.mitad.y * 0.85f;
+            Vector3 frente = Quaternion.Euler(0f, p.rumbo, 0f) * Vector3.forward;
+            bool cercaPared = p.enRio
+                ? !HayAgua(pos.x + frente.x * 1.2f, pos.z + frente.z * 1.2f) || (pos - p.centro).sqrMagnitude > p.mitad.x * p.mitad.x * 4f
+                : Mathf.Abs(pos.x - p.centro.x) > p.mitad.x * 0.85f || Mathf.Abs(pos.z - p.centro.z) > p.mitad.y * 0.85f;
             if (cercaPared)
             {
                 float hacia = Quaternion.LookRotation(alCentro).eulerAngles.y;
@@ -698,7 +740,7 @@ public class MundoVivo : MonoBehaviour
             // de vez en cuando una trucha salta fuera del agua
             float cabeceo = 0f;
             p.proximoSalto -= dt;
-            if (p.salto < 0f && p.proximoSalto < 0f) { p.salto = 0f; p.proximoSalto = Random.Range(6f, 20f); }
+            if (p.salto < 0f && p.proximoSalto < 0f && !p.pato) { p.salto = 0f; p.proximoSalto = Random.Range(6f, 20f); }
             float alto = 0f;
             if (p.salto >= 0f)
             {
@@ -710,7 +752,7 @@ public class MundoVivo : MonoBehaviour
             }
             pos.y = p.y + alto + Mathf.Sin(t * 0.8f + p.fase) * 0.03f;
             p.t.position = pos;
-            p.t.rotation = Quaternion.Euler(cabeceo, p.rumbo + ondula * 8f, 0f);
+            p.t.rotation = Quaternion.Euler(cabeceo, p.rumbo + ondula * (p.pato ? 2f : 8f), 0f);
             if (p.cola != null) p.cola.localRotation = Quaternion.Euler(0f, ondula * 28f, 0f);
         }
     }
@@ -732,7 +774,7 @@ public class MundoVivo : MonoBehaviour
 
         // bandadas de pajaritos
         Color[] plumas = { new Color(0.35f, 0.25f, 0.18f), new Color(0.2f, 0.22f, 0.3f), new Color(0.55f, 0.4f, 0.25f) };
-        for (int f = 0; f < 3; f++)
+        for (int f = 0; f < 5; f++)
         {
             Vector2 q = PuntoAlAzar(0.7f, 5f, 40f);
             Bandada b = new Bandada
@@ -821,7 +863,7 @@ public class MundoVivo : MonoBehaviour
                           new Color(0.22f, 0.18f, 0.16f), new Color(0.7f, 0.68f, 0.66f) };
         Mesh bulto = Formas.Bulto(1, 0.12f, 8);
         Mesh caja = Formas.Caja();
-        int manadas = 7;
+        int manadas = 10;
         for (int m = 0; m < manadas; m++)
         {
             Vector3 casa = Vector3.zero; bool ok = false;
@@ -918,7 +960,7 @@ public class MundoVivo : MonoBehaviour
         Mesh lana = Formas.Bulto(2, 0.18f, 21), bulto = Formas.Bulto(1, 0.08f, 8), caja = Formas.Caja();
         Material blanca = Mat(new Color(0.95f, 0.94f, 0.9f), 0.02f), gris = Mat(new Color(0.75f, 0.73f, 0.7f), 0.02f);
         Material cara = Mat(new Color(0.12f, 0.1f, 0.1f), 0.2f), ojo = Mat(new Color(0.95f, 0.9f, 0.7f), 0.5f);
-        for (int m = 0; m < 4; m++)
+        for (int m = 0; m < 6; m++)
         {
             Vector3 casa = LugarParaManada(0.7f, 20f, 50f, 3f);
             if (float.IsNaN(casa.x)) continue;
@@ -957,7 +999,7 @@ public class MundoVivo : MonoBehaviour
                 ok = PuntoLibre(casaT.position.x + d.x, casaT.position.z + d.y, 1f, 20f, out casa);
             }
             if (!ok) continue;
-            int n = Random.Range(3, 6);
+            int n = Random.Range(4, 8);
             for (int i = 0; i < n; i++)
             {
                 Material pl = plumas[Random.Range(0, plumas.Length)];
@@ -972,6 +1014,73 @@ public class MundoVivo : MonoBehaviour
                 Pieza("OjoD", cuello, bulto, negro, new Vector3(0.055f, 0.12f, 0.09f), Vector3.one * 0.025f);
                 Transform[] patas = Patas(g.transform, caja, pico, new[] { new Vector3(-0.05f, 0.15f, 0f), new Vector3(0.05f, 0.15f, 0f) }, 0.15f, 0.025f);
                 Soltar(g, cuello, patas, casa, 2, 4f, Random.Range(0.8f, 1.3f), 2f);
+            }
+        }
+    }
+
+    void CrearPerros()
+    {
+        Mesh bulto = Formas.Bulto(1, 0.08f, 12), caja = Formas.Caja();
+        Color[] pelos = { new Color(0.85f, 0.72f, 0.5f), new Color(0.25f, 0.2f, 0.18f), new Color(0.95f, 0.93f, 0.88f), new Color(0.6f, 0.4f, 0.25f) };
+        Material negro = Mat(new Color(0.05f, 0.05f, 0.05f), 0.5f), lengua = Mat(new Color(0.9f, 0.4f, 0.45f), 0.4f);
+        int puestos = 0;
+        foreach (Transform casaT in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (!casaT.name.StartsWith("Casa_") || puestos >= 7) continue;
+            Vector3 casa = Vector3.zero; bool ok = false;
+            for (int k = 0; k < 25 && !ok; k++)
+            {
+                Vector2 d = Random.insideUnitCircle.normalized * Random.Range(6f, 12f);
+                ok = PuntoLibre(casaT.position.x + d.x, casaT.position.z + d.y, 0.8f, 20f, out casa);
+            }
+            if (!ok) continue;
+            Material pelo = Mat(pelos[Random.Range(0, pelos.Length)], 0.1f);
+            GameObject g = new GameObject("Perro"); g.transform.SetParent(transform, false);
+            Pieza("Cuerpo", g.transform, bulto, pelo, new Vector3(0f, 0.42f, 0f), new Vector3(0.28f, 0.26f, 0.6f), true);
+            Pieza("Cola", g.transform, bulto, pelo, new Vector3(0f, 0.55f, -0.33f), new Vector3(0.06f, 0.2f, 0.06f));
+            Transform cuello = new GameObject("Cuello").transform; cuello.SetParent(g.transform, false); cuello.localPosition = new Vector3(0f, 0.52f, 0.25f);
+            Pieza("Cabeza", cuello, bulto, pelo, new Vector3(0f, 0.08f, 0.1f), new Vector3(0.22f, 0.2f, 0.24f));
+            Pieza("Hocico", cuello, bulto, pelo, new Vector3(0f, 0.04f, 0.24f), new Vector3(0.12f, 0.1f, 0.14f));
+            Pieza("Nariz", cuello, bulto, negro, new Vector3(0f, 0.06f, 0.31f), Vector3.one * 0.05f);
+            Pieza("Lengua", cuello, bulto, lengua, new Vector3(0f, -0.01f, 0.27f), new Vector3(0.05f, 0.02f, 0.07f));
+            Pieza("OjoI", cuello, bulto, negro, new Vector3(-0.06f, 0.13f, 0.2f), Vector3.one * 0.035f);
+            Pieza("OjoD", cuello, bulto, negro, new Vector3(0.06f, 0.13f, 0.2f), Vector3.one * 0.035f);
+            Pieza("OrejaI", cuello, bulto, pelo, new Vector3(-0.09f, 0.2f, 0.06f), new Vector3(0.06f, 0.12f, 0.05f));
+            Pieza("OrejaD", cuello, bulto, pelo, new Vector3(0.09f, 0.2f, 0.06f), new Vector3(0.06f, 0.12f, 0.05f));
+            Transform[] patas = Patas(g.transform, caja, pelo,
+                new[] { new Vector3(-0.09f, 0.32f, 0.2f), new Vector3(0.09f, 0.32f, 0.2f), new Vector3(-0.09f, 0.32f, -0.2f), new Vector3(0.09f, 0.32f, -0.2f) }, 0.32f, 0.07f);
+            Soltar(g, cuello, patas, casa, 3, 14f, Random.Range(1.4f, 2f), 2f);
+            puestos++;
+        }
+    }
+
+    /// Patos nadando en el río (se quedan siempre en el agua).
+    void CrearPatos()
+    {
+        if (aguaRio.Count == 0) return;
+        Mesh bulto = Formas.Bulto(1, 0.05f, 31);
+        Material blanco = Mat(new Color(0.95f, 0.95f, 0.92f), 0.3f), cafe = Mat(new Color(0.5f, 0.38f, 0.25f), 0.3f);
+        Material verde = Mat(new Color(0.1f, 0.4f, 0.25f), 0.6f), pico = Mat(new Color(1f, 0.6f, 0.1f), 0.3f), negro = Mat(new Color(0.05f, 0.05f, 0.05f), 0.5f);
+        for (int gpo = 0; gpo < 4; gpo++)
+        {
+            Vector3 c = aguaRio[Random.Range(0, aguaRio.Count)];
+            int n = Random.Range(3, 6);
+            for (int i = 0; i < n; i++)
+            {
+                bool macho = Random.value < 0.5f;
+                GameObject g = new GameObject("Pato"); g.transform.SetParent(transform, false);
+                Pieza("Cuerpo", g.transform, bulto, macho ? blanco : cafe, new Vector3(0f, 0.08f, 0f), new Vector3(0.22f, 0.16f, 0.34f));
+                Pieza("Cola", g.transform, bulto, macho ? blanco : cafe, new Vector3(0f, 0.13f, -0.17f), new Vector3(0.1f, 0.08f, 0.1f));
+                Pieza("Cabeza", g.transform, bulto, macho ? verde : cafe, new Vector3(0f, 0.25f, 0.13f), Vector3.one * 0.12f);
+                Pieza("Pico", g.transform, bulto, pico, new Vector3(0f, 0.23f, 0.21f), new Vector3(0.05f, 0.025f, 0.08f));
+                Pieza("OjoI", g.transform, bulto, negro, new Vector3(-0.045f, 0.27f, 0.17f), Vector3.one * 0.02f);
+                Pieza("OjoD", g.transform, bulto, negro, new Vector3(0.045f, 0.27f, 0.17f), Vector3.one * 0.02f);
+                g.transform.position = c + new Vector3(Random.Range(-1.5f, 1.5f), 0f, Random.Range(-1.5f, 1.5f));
+                peces.Add(new Pez
+                {
+                    t = g.transform, centro = c, mitad = new Vector2(6f, 6f), y = c.y - 0.02f, vel = 0.4f,
+                    rumbo = Random.Range(0f, 360f), fase = Random.Range(0f, 6.28f), enRio = true, pato = true, proximoSalto = 9e9f,
+                });
             }
         }
     }
@@ -997,7 +1106,7 @@ public class MundoVivo : MonoBehaviour
                     Vector3 n = pos + dir * a.vel * dt;
                     if (!HayAgua(n.x, n.z) && Pendiente(n.x, n.z) < 28f) pos = n; else { a.destino = pos; a.espera = 1f; }
                     a.t.rotation = Quaternion.Slerp(a.t.rotation, Quaternion.LookRotation(dir), dt * 3f);
-                    paso = Mathf.Sin(t * (a.especie == 2 ? 16f : 7f) * a.vel + a.fase);
+                    paso = Mathf.Sin(t * (a.especie == 2 ? 16f : a.especie == 3 ? 12f : 7f) * a.vel + a.fase);
                 }
             }
             else
@@ -1021,6 +1130,8 @@ public class MundoVivo : MonoBehaviour
             float cabeza;
             if (a.especie == 2)   // la gallina picotea rapidito
                 cabeza = camina ? 0f : Mathf.Max(0f, Mathf.Sin(t * 9f + a.fase)) * 60f;
+            else if (a.especie == 3)   // el perro olfatea el suelo o mira a Valeria moviendo la cabeza
+                cabeza = camina ? 10f : curiosa ? -15f + Mathf.Sin(t * 6f) * 5f : 35f + Mathf.Sin(t * 4f + a.fase) * 10f;
             else
                 cabeza = camina ? 0f : curiosa ? -10f : (a.especie == 1 ? 35f : 55f) + Mathf.Sin(t * 1.5f + a.fase) * 8f;
             a.cuello.localRotation = Quaternion.Slerp(a.cuello.localRotation, Quaternion.Euler(cabeza, 0f, 0f), dt * (a.especie == 2 ? 14f : 2f));
@@ -1037,7 +1148,7 @@ public class MundoVivo : MonoBehaviour
         Mesh ala = Formas.Ala();
         Mesh punto = Formas.Bulto(0, 0f, 1);
         Color[] colores = { new Color(1f, 0.85f, 0.2f), new Color(0.95f, 0.45f, 0.15f), new Color(0.35f, 0.65f, 1f), new Color(0.95f, 0.95f, 0.98f), new Color(0.85f, 0.35f, 0.85f) };
-        for (int i = 0; i < 36; i++)
+        for (int i = 0; i < 64; i++)
         {
             Vector2 q = PuntoAlAzar(0.9f, 2f, 18f);
             if (!PuntoLibre(q.x, q.y, 0.2f, 40f, out Vector3 p)) continue;
@@ -1053,7 +1164,7 @@ public class MundoVivo : MonoBehaviour
 
         // luciérnagas junto al agua y las casas (salen al atardecer y de noche)
         Material luz = Mat(new Color(0.85f, 1f, 0.45f), 0f, true);
-        for (int i = 0; i < 90; i++)
+        for (int i = 0; i < 130; i++)
         {
             Vector2 q = PuntoAlAzar(0.85f, 2f, 22f);
             if (!DentroTerreno(q.x, q.y, 6f)) continue;
@@ -1433,16 +1544,198 @@ public class MundoVivo : MonoBehaviour
             g.name = "Truchita_Libre";
             g.transform.SetParent(transform, true);
             g.transform.localScale = Vector3.one * Random.Range(1f, 1.5f);
+            Vector3 agua = donde;
+            bool hayRio = PuntoDeAgua(donde + new Vector3(Random.Range(-2f, 2f), 0f, Random.Range(-2f, 2f)), 30f, out agua);
+            Vector3 salida = donde + Vector3.up * 0.6f + new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f));
             Pez p = new Pez
             {
-                t = g.transform, cola = cola, centro = donde, mitad = new Vector2(3.5f, 3.5f), y = donde.y - 0.05f,
+                t = g.transform, cola = cola, centro = agua, mitad = new Vector2(4f, 4f), y = agua.y - 0.04f,
                 vel = Random.Range(0.8f, 1.6f), rumbo = Random.Range(0f, 360f), fase = Random.Range(0f, 6.28f),
-                sano = true, proximoSalto = Random.Range(1f, 8f),
+                sano = true, proximoSalto = Random.Range(3f, 10f), enRio = hayRio,
+                desde = salida, entrada = -i * 0.25f,   // saltan una tras otra
             };
-            g.transform.position = donde + new Vector3(Random.Range(-2f, 2f), -0.05f, Random.Range(-2f, 2f));
+            g.transform.position = salida;
             peces.Add(p);
         }
         Celebrar(donde);
+    }
+
+    // =====================================================================
+    // FUEGOS ARTIFICIALES (al ganar de noche y en la gran cena)
+    // =====================================================================
+    class Cohete { public Transform t; public Vector3 vel; public float vida; public Color color; }
+    readonly List<Cohete> cohetes = new List<Cohete>();
+    readonly List<Bicho> chispasFuego = new List<Bicho>();
+    float fuegosHasta, proximoCohete;
+    Vector3 centroFuegos;
+
+    public void Fuegos(Vector3 centro, float segundos)
+    {
+        centroFuegos = centro;
+        fuegosHasta = Time.unscaledTime + segundos;
+        proximoCohete = 0f;
+    }
+
+    void MoverFuegos(float dt)
+    {
+        Mesh punto = null;
+        if (Time.unscaledTime < fuegosHasta)
+        {
+            proximoCohete -= dt;
+            if (proximoCohete <= 0f)
+            {
+                proximoCohete = Random.Range(0.25f, 0.7f);
+                Color[] col = { new Color(1f, 0.8f, 0.3f), new Color(0.65f, 0.5f, 1f), new Color(0.5f, 1f, 0.4f), new Color(1f, 0.4f, 0.45f), new Color(0.4f, 0.85f, 1f) };
+                Color c = col[Random.Range(0, col.Length)];
+                punto = Formas.Bulto(0, 0f, 1);
+                GameObject g = Pieza("Cohete", transform, punto, Mat(c, 0f, true), Vector3.zero, Vector3.one * 0.18f);
+                g.transform.position = centroFuegos + new Vector3(Random.Range(-14f, 14f), 0f, Random.Range(-14f, 14f));
+                cohetes.Add(new Cohete { t = g.transform, vel = new Vector3(Random.Range(-1f, 1f), Random.Range(20f, 26f), Random.Range(-1f, 1f)), vida = Random.Range(1.1f, 1.5f), color = c });
+            }
+        }
+        for (int i = cohetes.Count - 1; i >= 0; i--)
+        {
+            Cohete k = cohetes[i];
+            k.vida -= dt; k.vel += Vector3.down * 9f * dt;
+            k.t.position += k.vel * dt;
+            if (k.vida > 0f) continue;
+            // ¡estalla!
+            if (punto == null) punto = Formas.Bulto(0, 0f, 1);
+            Material m = Mat(k.color, 0f, true);
+            for (int s = 0; s < 36; s++)
+            {
+                GameObject c = Pieza("Chispa", transform, punto, m, Vector3.zero, Vector3.one * 0.16f);
+                c.transform.position = k.t.position;
+                chispasFuego.Add(new Bicho { t = c.transform, vel = Random.onUnitSphere * Random.Range(7f, 11f), vida = Random.Range(1.2f, 1.8f) });
+            }
+            Destroy(k.t.gameObject); cohetes.RemoveAt(i);
+        }
+        for (int i = chispasFuego.Count - 1; i >= 0; i--)
+        {
+            Bicho b = chispasFuego[i];
+            b.vida -= dt;
+            if (b.vida <= 0f || b.t == null) { if (b.t != null) Destroy(b.t.gameObject); chispasFuego.RemoveAt(i); continue; }
+            b.vel = b.vel * (1f - dt * 1.8f) + Vector3.down * 2.5f * dt;
+            b.t.position += b.vel * dt;
+            b.t.localScale = Vector3.one * 0.16f * Mathf.Clamp01(b.vida);
+        }
+    }
+
+    // =====================================================================
+    // LETREROS (explican qué es cada construcción)
+    // =====================================================================
+    readonly List<Transform> letreros = new List<Transform>();
+
+    public void Letrero(Transform sobre, string titulo, string texto, float alto = 3f)
+    {
+        if (sobre == null || sobre.Find("Letrero") != null) return;
+        Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        GameObject g = new GameObject("Letrero");
+        g.transform.SetParent(sobre, false);
+        g.transform.position = sobre.position + Vector3.up * alto;
+        Vector3 e = sobre.lossyScale;
+        g.transform.localScale = new Vector3(1f / Mathf.Max(0.01f, e.x), 1f / Mathf.Max(0.01f, e.y), 1f / Mathf.Max(0.01f, e.z));
+        TextMesh tm = g.AddComponent<TextMesh>();
+        tm.font = f; g.GetComponent<MeshRenderer>().sharedMaterial = f.material;
+        tm.text = "<b>" + titulo + "</b>\n<size=44>" + texto + "</size>";
+        tm.richText = true; tm.fontSize = 64; tm.characterSize = 0.03f;
+        tm.anchor = TextAnchor.LowerCenter; tm.alignment = TextAlignment.Center;
+        tm.color = new Color(1f, 0.9f, 0.55f);
+        letreros.Add(g.transform);
+    }
+
+    // =====================================================================
+    // LA GRAN CENA DEL PUEBLO (niveles 19 y 20)
+    // =====================================================================
+    GameObject cena, comidaCena;
+    public readonly List<Vector3> Asientos = new List<Vector3>();
+    public Vector3 CentroCena { get; private set; }
+
+    public void MostrarCena(Vector3 centro, bool ver, bool comida)
+    {
+        if (ver && cena == null) ConstruirCena(centro);
+        if (cena != null) cena.SetActive(ver);
+        if (comidaCena != null) comidaCena.SetActive(ver && comida);
+    }
+
+    void ConstruirCena(Vector3 centro)
+    {
+        CentroCena = centro;
+        cena = new GameObject("Gran_Cena");
+        cena.transform.SetParent(transform, false);
+        cena.transform.position = centro;
+        Mesh caja = Formas.Caja(), bulto = Formas.Bulto(1, 0.1f, 9), redondo = Formas.Bulto(2, 0f, 1);
+        Material madera = Mat(new Color(0.55f, 0.36f, 0.22f), 0.2f), mantel = Mat(new Color(0.85f, 0.2f, 0.25f), 0.1f);
+        Material franja = Mat(new Color(1f, 0.8f, 0.2f), 0.1f), plato = Mat(new Color(0.95f, 0.93f, 0.88f), 0.6f), barro = Mat(new Color(0.6f, 0.35f, 0.2f), 0.2f);
+        Transform r = cena.transform;
+        // mesa larga con mantel andino
+        Pieza("Mesa", r, caja, madera, new Vector3(0f, 0.75f, 0f), new Vector3(1.4f, 0.08f, 7f), true);
+        Pieza("Mantel", r, caja, mantel, new Vector3(0f, 0.8f, 0f), new Vector3(1.5f, 0.02f, 7.1f));
+        for (int k = -1; k <= 1; k += 2) Pieza("Franja", r, caja, franja, new Vector3(0.35f * k, 0.815f, 0f), new Vector3(0.12f, 0.02f, 7.1f));
+        for (int k = -1; k <= 1; k += 2)
+            for (int z = -1; z <= 1; z += 2) Pieza("Pata", r, caja, madera, new Vector3(0.6f * k, 0.37f, 3.2f * z), new Vector3(0.1f, 0.74f, 0.1f));
+        // bancas a los lados
+        for (int k = -1; k <= 1; k += 2)
+        {
+            Pieza("Banca", r, caja, madera, new Vector3(1.25f * k, 0.45f, 0f), new Vector3(0.45f, 0.08f, 6.8f), true);
+            for (int z = -1; z <= 1; z += 2) Pieza("PataBanca", r, caja, madera, new Vector3(1.25f * k, 0.22f, 3f * z), new Vector3(0.35f, 0.44f, 0.08f));
+        }
+        Asientos.Clear();
+        for (int k = -1; k <= 1; k += 2)
+            for (int i = 0; i < 4; i++) Asientos.Add(centro + new Vector3(1.25f * k, 0f, -2.4f + i * 1.6f));
+        Asientos.Add(centro + new Vector3(0f, 0f, 4.2f));   // cabecera (para Valeria)
+
+        // la comida aparece en la noche de la cena
+        comidaCena = new GameObject("Comida");
+        comidaCena.transform.SetParent(r, false);
+        Transform c = comidaCena.transform;
+        Material papa = Mat(new Color(0.75f, 0.55f, 0.3f), 0.2f), choclo = Mat(new Color(1f, 0.85f, 0.25f), 0.3f), habas = Mat(new Color(0.45f, 0.7f, 0.3f), 0.3f);
+        Material trucha = Mat(new Color(0.85f, 0.55f, 0.5f), 0.5f), palta = Mat(new Color(0.35f, 0.55f, 0.2f), 0.3f), chicha = Mat(new Color(0.55f, 0.15f, 0.35f), 0.6f);
+        for (int i = 0; i < 8; i++)
+        {
+            float lado = i < 4 ? -0.45f : 0.45f; float z = -2.4f + (i % 4) * 1.6f;
+            Pieza("Plato", c, redondo, plato, new Vector3(lado, 0.83f, z), new Vector3(0.36f, 0.03f, 0.36f));
+            Pieza("Papa", c, bulto, papa, new Vector3(lado - 0.06f, 0.88f, z), Vector3.one * 0.1f);
+            Pieza("Choclo", c, bulto, choclo, new Vector3(lado + 0.06f, 0.88f, z + 0.04f), new Vector3(0.06f, 0.06f, 0.16f));
+            Pieza("Trucha", c, bulto, trucha, new Vector3(lado, 0.87f, z - 0.08f), new Vector3(0.07f, 0.05f, 0.2f));
+            Pieza("Vaso", c, caja, chicha, new Vector3(lado * 0.4f, 0.9f, z + 0.3f), new Vector3(0.07f, 0.14f, 0.07f));
+        }
+        for (int i = -1; i <= 1; i++)
+        {
+            Pieza("Olla", c, redondo, barro, new Vector3(0f, 0.95f, i * 2.2f), new Vector3(0.45f, 0.32f, 0.45f), true);
+            Pieza("Papas", c, bulto, papa, new Vector3(0f, 1.1f, i * 2.2f), new Vector3(0.32f, 0.12f, 0.32f));
+        }
+        Pieza("Paltas", c, bulto, palta, new Vector3(0f, 0.92f, 1.1f), new Vector3(0.25f, 0.12f, 0.25f));
+        Pieza("Habas", c, bulto, habas, new Vector3(0f, 0.92f, -1.1f), new Vector3(0.25f, 0.1f, 0.25f));
+
+        // faroles y banderines de colores
+        Material poste = Mat(new Color(0.35f, 0.25f, 0.18f), 0.1f), luzCalida = Mat(new Color(1f, 0.75f, 0.4f), 0f, true);
+        Color[] colores = { new Color(0.9f, 0.2f, 0.3f), new Color(1f, 0.8f, 0.2f), new Color(0.2f, 0.6f, 0.9f), new Color(0.4f, 0.8f, 0.3f), new Color(0.7f, 0.4f, 0.9f) };
+        Vector3[] postes = { new Vector3(-2.2f, 0f, -3.8f), new Vector3(2.2f, 0f, -3.8f), new Vector3(-2.2f, 0f, 3.8f), new Vector3(2.2f, 0f, 3.8f) };
+        foreach (Vector3 pp in postes)
+        {
+            Pieza("Poste", r, caja, poste, pp + new Vector3(0f, 1.4f, 0f), new Vector3(0.12f, 2.8f, 0.12f), true);
+            Pieza("Farol", r, redondo, luzCalida, pp + new Vector3(0f, 2.9f, 0f), Vector3.one * 0.3f);
+        }
+        for (int lado = 0; lado < 2; lado++)
+        {
+            Vector3 a = postes[lado == 0 ? 0 : 1] + Vector3.up * 2.7f, b = postes[lado == 0 ? 2 : 3] + Vector3.up * 2.7f;
+            for (int i = 0; i <= 14; i++)
+            {
+                float k = i / 14f;
+                Vector3 p = Vector3.Lerp(a, b, k) + Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.4f;
+                GameObject bnd = Pieza("Banderin", r, caja, Mat(colores[i % colores.Length], 0.1f), p, new Vector3(0.02f, 0.28f, 0.22f));
+                bnd.transform.localRotation = Quaternion.Euler(0f, 0f, 0f);
+            }
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject lz = new GameObject("Luz_Cena");
+            lz.transform.SetParent(r, false);
+            lz.transform.localPosition = new Vector3(0f, 3f, i == 0 ? -2.5f : 2.5f);
+            Light l = lz.AddComponent<Light>();
+            l.type = LightType.Point; l.range = 12f; l.intensity = 2.2f; l.color = new Color(1f, 0.75f, 0.45f); l.shadows = LightShadows.None;
+        }
     }
 
     // =====================================================================
@@ -1462,6 +1755,11 @@ public class MundoVivo : MonoBehaviour
         MoverBichos(t, dt, momento);
         MoverPortal(t);
         MoverLluvia(dt);
+        MoverFuegos(Time.unscaledDeltaTime);
+        Camera camL = Camera.main;
+        if (camL != null)
+            foreach (Transform l in letreros)
+                if (l != null && l.gameObject.activeInHierarchy) l.rotation = Quaternion.LookRotation(l.position - camL.transform.position);
         if (desenfoque != null) desenfoque.active = Juego.I != null && Juego.I.EnMenu;
         if (ZonaSegura.JugadorEscondido && Juego.I != null && Juego.I.Jugando && GuardiaVigia.Todos.Count > 0 && Interfaz.I != null)
             Interfaz.I.Ayuda("Estás escondida: los encapuchados no te ven");
@@ -1631,6 +1929,26 @@ public static class Formas
         Mesh m = new Mesh { name = "flor" };
         m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
         return m;
+    }
+
+    /// Relieve de olas (normal map) que se repite sin costuras: hace brillar el agua con el sol.
+    public static Texture2D NormalOndas(int tam)
+    {
+        Texture2D t = new Texture2D(tam, tam, TextureFormat.RGBA32, true, true);
+        t.wrapMode = TextureWrapMode.Repeat;
+        float k = 6.2832f / tam;
+        System.Func<float, float, float> h = (x, y) =>
+            Mathf.Sin(x * k * 3f + Mathf.Sin(y * k * 2f) * 1.5f) * 0.5f + Mathf.Sin(y * k * 4f + Mathf.Sin(x * k * 3f) * 1.2f) * 0.35f
+            + Mathf.Sin((x + y) * k * 5f) * 0.15f + Mathf.Sin((x - y) * k * 7f) * 0.1f;
+        for (int y = 0; y < tam; y++)
+            for (int x = 0; x < tam; x++)
+            {
+                float dx = (h(x + 1, y) - h(x - 1, y)) * 4f, dy = (h(x, y + 1) - h(x, y - 1)) * 4f;
+                Vector3 n = new Vector3(-dx, -dy, 1f).normalized;
+                t.SetPixel(x, y, new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f));
+            }
+        t.Apply();
+        return t;
     }
 
     /// Ondas claras que se repiten sin costuras (para el agua).
