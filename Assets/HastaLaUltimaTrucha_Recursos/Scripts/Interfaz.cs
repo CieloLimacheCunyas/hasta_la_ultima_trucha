@@ -138,17 +138,17 @@ public class Interfaz : MonoBehaviour
 
         // Tarjeta de objetivos (arriba a la izquierda)
         Image t = UIFabrica.Tarjeta("Objetivos", hud.transform, 0.9f);
-        tarjetaObjetivos = UIFabrica.Poner(t.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -28), new Vector2(600, 200));
+        tarjetaObjetivos = UIFabrica.Poner(t.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -28), new Vector2(640, 200));
         tNivel = UIFabrica.Texto("Nivel", t.transform, "", 30, UIFabrica.Oro, TextAnchor.UpperLeft, true);
         UIFabrica.Poner(tNivel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -22), new Vector2(550, 40));
-        tCapitulo = UIFabrica.Texto("Capitulo", t.transform, "", 20, new Color(1, 1, 1, 0.65f));
+        tCapitulo = UIFabrica.Texto("Capitulo", t.transform, "", 20, new Color(0.78f, 0.74f, 1f));
         UIFabrica.Poner(tCapitulo.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(28, -60), new Vector2(550, 30));
         for (int i = 0; i < 6; i++)
         {
             Image p = UIFabrica.Icono("Punto" + i, t.transform, UIFabrica.Circulo, Color.white);
             UIFabrica.Poner(p.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(42, -112 - i * 44), new Vector2(18, 18));
-            Text x = UIFabrica.Texto("Obj" + i, t.transform, "", 23, Color.white);
-            UIFabrica.Poner(x.rectTransform, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(64, -112 - i * 44), new Vector2(520, 40));
+            Text x = UIFabrica.Texto("Obj" + i, t.transform, "", 24, Color.white);
+            UIFabrica.Poner(x.rectTransform, new Vector2(0, 1), new Vector2(0, 0.5f), new Vector2(64, -112 - i * 44), new Vector2(560, 40));
             x.alignment = TextAnchor.MiddleLeft;
             puntosObj.Add(p); textosObj.Add(x);
         }
@@ -168,11 +168,11 @@ public class Interfaz : MonoBehaviour
         UIFabrica.Poner(tFichas.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -24), new Vector2(92, 46));
         Image ia = UIFabrica.Icono("AguaIcono", d.transform, iconoAgua, UIFabrica.Agua);
         UIFabrica.Poner(ia.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(24, -96), new Vector2(48, 48));
-        tAgua = UIFabrica.Texto("AguaTexto", d.transform, "Agua del río", 20, new Color(1, 1, 1, 0.85f));
+        tAgua = UIFabrica.Texto("AguaTexto", d.transform, "Agua del río", 21, Color.white);
         UIFabrica.Poner(tAgua.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -92), new Vector2(280, 28));
         rellenoAgua = UIFabrica.Barra("BarraAgua", d.transform, barraToxica, UIFabrica.Toxico, out RectTransform ba);
         UIFabrica.Poner(ba, new Vector2(0, 1), new Vector2(0, 1), new Vector2(84, -124), new Vector2(270, 28));
-        Text pista = UIFabrica.Texto("Pausa", d.transform, "Esc  pausa", 17, new Color(1, 1, 1, 0.45f), TextAnchor.MiddleRight);
+        Text pista = UIFabrica.Texto("Pausa", d.transform, "Esc  pausa", 17, new Color(0.75f, 0.7f, 1f, 0.8f), TextAnchor.MiddleRight);
         UIFabrica.Poner(pista.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-22, 12), new Vector2(200, 26));
 
         // Reloj (arriba al centro)
@@ -194,12 +194,13 @@ public class Interfaz : MonoBehaviour
         UIFabrica.Poner(bt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(96, -52), new Vector2(300, 30));
 
         // Controles (abajo a la derecha)
-        Text ctrl = UIFabrica.Texto("Controles", hud.transform,
+        Image pildora = UIFabrica.Panel("ControlesFondo", hud.transform, new Color(0.05f, 0.055f, 0.14f, 0.82f));
+        UIFabrica.Poner(pildora.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-20, 14), new Vector2(760, 76));
+        Text ctrl = UIFabrica.Texto("Controles", pildora.transform,
             "WASD mover   •   Shift correr   •   Espacio saltar\nE hablar / examinar   •   F herramienta   •   C dron   •   Clic der. cámara",
-            17, new Color(1, 1, 1, 0.6f), TextAnchor.LowerRight);
-        grupoControles = ctrl.gameObject;
-        UIFabrica.Poner(ctrl.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-28, 22), new Vector2(900, 60));
-        UIFabrica.Sombrear(ctrl, 2f, 0.6f);
+            18, new Color(0.92f, 0.9f, 1f), TextAnchor.MiddleCenter);
+        grupoControles = pildora.gameObject;
+        UIFabrica.Llenar(ctrl.rectTransform, 6f);
         hud.SetActive(false);
     }
 
@@ -459,7 +460,7 @@ public class Interfaz : MonoBehaviour
             if (o.Completo)
             {
                 puntosObj[i].color = o.opcional ? UIFabrica.Oro : UIFabrica.Turquesa;
-                textosObj[i].color = new Color(1, 1, 1, 0.4f);
+                textosObj[i].color = new Color(0.6f, 0.95f, 0.75f, 0.85f);
             }
             else if (o == actual)
             {
@@ -469,11 +470,11 @@ public class Interfaz : MonoBehaviour
             }
             else
             {
-                puntosObj[i].color = o.opcional ? new Color(1f, 0.8f, 0.3f, 0.5f) : new Color(1, 1, 1, 0.25f);
-                textosObj[i].color = o.opcional ? new Color(1f, 0.85f, 0.5f, 0.8f) : new Color(1, 1, 1, 0.55f);
+                puntosObj[i].color = o.opcional ? new Color(1f, 0.8f, 0.3f, 0.7f) : new Color(0.7f, 0.65f, 1f, 0.6f);
+                textosObj[i].color = o.opcional ? new Color(1f, 0.85f, 0.5f) : new Color(0.8f, 0.82f, 0.95f);
             }
         }
-        tarjetaObjetivos.sizeDelta = new Vector2(600, 100 + filas * 44 + 8);
+        tarjetaObjetivos.sizeDelta = new Vector2(640, 100 + filas * 44 + 8);
 
         for (int i = 0; i < corazones.Count; i++)
         {

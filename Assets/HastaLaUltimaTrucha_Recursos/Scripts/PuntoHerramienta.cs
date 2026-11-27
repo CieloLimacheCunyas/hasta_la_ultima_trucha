@@ -25,6 +25,16 @@ public class PuntoHerramienta : MonoBehaviour
 
     public bool Hecho { get; private set; }
 
+    void Start()
+    {
+        // En los estanques la luz dorada flota alta y grande, para verla desde lejos.
+        if (tipo == Tipo.Escanear && marcador != null)
+        {
+            marcador.transform.position = transform.position + Vector3.up * 3.2f;
+            marcador.transform.localScale *= 1.8f;
+        }
+    }
+
     public void Reiniciar()
     {
         Hecho = false;

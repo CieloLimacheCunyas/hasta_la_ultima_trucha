@@ -162,12 +162,24 @@ public static class UIFabrica
         return i;
     }
 
-    /// Tarjeta oscura con borde turquesa (la del paquete de UI) o una redondeada.
+    // Colores "Misterio nocturno"
+    public static readonly Color NocheProfunda = new Color(0.05f, 0.055f, 0.14f);
+    public static readonly Color Violeta = new Color(0.55f, 0.42f, 1f);
+
+    /// Tarjeta nocturna: fondo azul noche casi sólido (para que las letras se lean
+    /// sobre el pasto y el cielo), borde violeta, brillo suave arriba y sombra.
     public static Image Tarjeta(string nombre, Transform padre, float alfa = 0.94f)
     {
-        return PanelOscuro != null
-            ? Panel(nombre, padre, new Color(1f, 1f, 1f, alfa), true, PanelOscuro)
-            : Panel(nombre, padre, new Color(Noche.r, Noche.g, Noche.b, alfa));
+        float a = Mathf.Max(alfa, 0.96f);
+        Image borde = Panel(nombre, padre, new Color(Violeta.r, Violeta.g, Violeta.b, 0.95f));
+        Sombra s = Sombrear(borde, 5f, 0.45f);
+        Image fondo = Panel("Fondo", borde.transform, new Color(NocheProfunda.r, NocheProfunda.g, NocheProfunda.b, a));
+        Llenar(fondo.rectTransform, 2.5f);
+        Image brillo = Panel("Brillo", borde.transform, new Color(0.45f, 0.4f, 1f, 0.10f));
+        RectTransform rb = brillo.rectTransform;
+        rb.anchorMin = new Vector2(0f, 0.55f); rb.anchorMax = Vector2.one;
+        rb.offsetMin = new Vector2(3f, 0f); rb.offsetMax = new Vector2(-3f, -3f);
+        return borde;
     }
 
     public static Image Cuaderno(string nombre, Transform padre)
@@ -203,6 +215,13 @@ public static class UIFabrica
         t.supportRichText = true;
         t.raycastTarget = false;
         if (titulo) t.fontStyle = FuenteTitulo != null ? FontStyle.Normal : FontStyle.Bold;
+        // contorno oscuro fino en las letras claras: se leen sobre cualquier fondo
+        if (color.r + color.g + color.b > 1.8f)
+        {
+            Contorno c = r.gameObject.AddComponent<Contorno>();
+            c.effectDistance = new Vector2(1.2f, -1.2f);
+            c.effectColor = new Color(0.02f, 0.02f, 0.08f, 0.85f);
+        }
         return t;
     }
 
@@ -278,6 +297,7 @@ public static class UIFabrica
 
 /// Sombra suave para textos y paneles.
 public class Sombra : Shadow { }
+public class Contorno : Outline { }
 
 /// Botón que crece un poquito al pasar el mouse.
 public class BotonVivo : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler

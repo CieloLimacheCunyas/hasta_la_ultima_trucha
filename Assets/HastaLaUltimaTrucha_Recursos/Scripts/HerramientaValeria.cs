@@ -9,6 +9,29 @@ public class HerramientaValeria : MonoBehaviour
     DronChalwa dron;
     float progreso;
     PuntoHerramienta actual;
+    bool escaneando;   // en el escáner basta con tocar F una vez
+    readonly System.Collections.Generic.Dictionary<PuntoHerramienta, float> radios = new System.Collections.Generic.Dictionary<PuntoHerramienta, float>();
+
+    // Los estanques son grandes: se puede escanear desde cualquier borde.
+    float Radio(PuntoHerramienta p)
+    {
+        if (p.tipo != PuntoHerramienta.Tipo.Escanear) return p.radio;
+        if (radios.TryGetValue(p, out float r)) return r;
+        r = Mathf.Max(p.radio, 12f);
+        Renderer ren = p.GetComponent<Renderer>();
+        Collider col = p.GetComponent<Collider>();
+        Bounds b = ren != null ? ren.bounds : (col != null ? col.bounds : new Bounds(p.transform.position, Vector3.zero));
+        r = Mathf.Max(r, Mathf.Max(b.extents.x, b.extents.z) + 7f);
+        radios[p] = r;
+        return r;
+    }
+
+    float Distancia(Vector3 desde, PuntoHerramienta p)
+    {
+        Vector3 d = p.transform.position - desde;
+        if (p.tipo == PuntoHerramienta.Tipo.Escanear) d.y = 0f;   // la altura no cuenta
+        return d.magnitude;
+    }
 
     void Start()
     {
@@ -31,11 +54,11 @@ public class HerramientaValeria : MonoBehaviour
         {
             if (p == null || !p.enabled || p.Hecho || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
             if ((p.tipo == PuntoHerramienta.Tipo.FotoDron) != conDron) continue;
-            float d = Vector3.Distance(desde, p.transform.position);
-            if (d < p.radio && d < dMin) { dMin = d; mejor = p; }
+            float d = Distancia(desde, p);
+            if (d < Radio(p) && d < dMin) { dMin = d; mejor = p; }
         }
 
-        if (mejor != actual) { progreso = 0f; actual = mejor; }
+        if (mejor != actual) { progreso = 0f; actual = mejor; escaneando = false; }
         if (actual == null)
         {
             // pista: está cerca pero no lo suficiente
@@ -43,18 +66,28 @@ public class HerramientaValeria : MonoBehaviour
             {
                 if (p == null || !p.enabled || p.Hecho || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
                 if ((p.tipo == PuntoHerramienta.Tipo.FotoDron) != conDron) continue;
-                float d = Vector3.Distance(desde, p.transform.position);
-                if (d < p.radio + 10f) { ui.Ayuda("Acércate más a la luz dorada para " + p.accion); break; }
+                float d = Distancia(desde, p);
+                if (d < Radio(p) + 12f)
+                {
+                    ui.Ayuda(p.tipo == PuntoHerramienta.Tipo.Escanear
+                        ? "Camina hacia el estanque de la luz dorada (" + Mathf.CeilToInt(d - Radio(p)) + " m)"
+                        : "Acércate más a la luz dorada para " + p.accion);
+                    break;
+                }
             }
             return;
         }
 
-        ui.Ayuda("[F] mantén presionada para " + actual.accion);
-        if (Entrada.Herramienta)
+        bool esEscaner = actual.tipo == PuntoHerramienta.Tipo.Escanear;
+        if (esEscaner && Entrada.Herramienta) escaneando = true;
+        ui.Ayuda(esEscaner ? (escaneando ? "Escaneando el agua..." : "[F] pulsa para " + actual.accion)
+                           : "[F] mantén presionada para " + actual.accion);
+        if (Entrada.Herramienta || escaneando)
         {
-            progreso += Time.deltaTime / Mathf.Max(0.1f, actual.duracion);
+            float dur = esEscaner ? Mathf.Min(actual.duracion, 0.8f) : actual.duracion;
+            progreso += Time.deltaTime / Mathf.Max(0.1f, dur);
             ui.Progreso(progreso, actual.accion);
-            if (progreso >= 1f) { Usar(actual); progreso = 0f; }
+            if (progreso >= 1f) { escaneando = false; Usar(actual); progreso = 0f; }
         }
         else progreso = Mathf.Max(0f, progreso - Time.deltaTime * 2f);
     }
@@ -68,15 +101,13 @@ public class HerramientaValeria : MonoBehaviour
             case PuntoHerramienta.Tipo.Escanear:
                 j.Sonar(j.sfxEscaner);
                 Pregunta q = DatosJuego.PreguntasEscaner[Mathf.Clamp(p.numero, 0, DatosJuego.PreguntasEscaner.Length - 1)];
+                // Aunque falles la pregunta, el estanque queda escaneado (aprendes la respuesta y sigues).
                 ui.Pregunta(q, correcto =>
                 {
-                    if (correcto)
-                    {
-                        j.Sonar(j.sfxCianuro, 0.7f);
-                        p.Completar();
-                        Juego.Evento("escanear", p.id);
-                    }
-                    else j.Equivocacion("Respuesta equivocada. Vuelve a escanear el estanque.");
+                    j.Sonar(j.sfxCianuro, 0.7f);
+                    p.Completar();
+                    Juego.Evento("escanear", p.id);
+                    if (!correcto) ui.Aviso("¡Ahora ya lo sabes! Estanque escaneado.", UIFabrica.Oro);
                 });
                 break;
 
