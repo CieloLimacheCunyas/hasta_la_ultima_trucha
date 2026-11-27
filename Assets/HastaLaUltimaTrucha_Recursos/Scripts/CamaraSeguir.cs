@@ -17,6 +17,8 @@ public class CamaraSeguir : MonoBehaviour
     public float volverDetras = 1.2f;
 
     float yaw, ultimoGiro, distActual;
+    float recolocar;        // segundos en que la cámara vuelve sola detrás de Valeria
+    bool estabaOcupada;
 
     void Start()
     {
@@ -45,12 +47,27 @@ public class CamaraSeguir : MonoBehaviour
             inclinacion = Mathf.Clamp(inclinacion - m.y * sensibilidad, -15f, 70f);
             ultimoGiro = Time.time;
         }
-        else if (Time.time - ultimoGiro > volverDetras)
+        else
         {
-            // si el personaje camina, la cámara se va poniendo detrás
+            // al cerrar una conversación (o una ventana), la cámara vuelve detrás de Valeria
+            bool ocupada = Interfaz.I != null && Interfaz.I.Ocupada;
+            if (estabaOcupada && !ocupada) recolocar = 1.2f;
+            estabaOcupada = ocupada;
+
             JugadorValeria j = objetivo.GetComponent<JugadorValeria>();
             bool mueve = j == null || j.Avanzando;
-            if (mueve) yaw = Mathf.LerpAngle(yaw, objetivo.eulerAngles.y, dt * 1.6f);
+            float diferencia = Mathf.Abs(Mathf.DeltaAngle(yaw, objetivo.eulerAngles.y));
+            if (recolocar > 0f)
+            {
+                recolocar -= dt;
+                yaw = Mathf.LerpAngle(yaw, objetivo.eulerAngles.y, dt * 5f);
+            }
+            else if (mueve && Time.time - ultimoGiro > volverDetras * 0.5f && diferencia < 150f)
+            {
+                // mientras camina, la cámara la sigue y mira hacia donde ella va
+                // (si camina hacia la cámara, no da vueltas locas)
+                yaw = Mathf.LerpAngle(yaw, objetivo.eulerAngles.y, dt * 3.2f);
+            }
         }
 
         distancia = Mathf.Clamp(distancia - Entrada.Rueda * 0.8f, distanciaMin, distanciaMax);
