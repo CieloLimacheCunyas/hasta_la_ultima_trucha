@@ -85,7 +85,9 @@ public class Interfaz : MonoBehaviour
     GameObject avisoObj; Text avisoTexto; Image avisoBarra; float avisoT;
 
     // título de nivel
-    CanvasGroup titulo; Text tituloCap, tituloNombre, tituloMomento; float tituloT = -1f;
+    CanvasGroup titulo; Text tituloCap, tituloNombre, tituloMomento, tituloMision; float tituloT = -1f;
+    CanvasGroup celebra; Text celebraTitulo, celebraNombre; float celebraT = -1f; int celebraN;
+    readonly List<Image> celebraEstrellas = new List<Image>();
 
     // diálogo
     bool dialogoAbierto;
@@ -207,13 +209,13 @@ public class Interfaz : MonoBehaviour
 
     static readonly string[,] Controles =
     {
-        { "W A S D", "Caminar" }, { "Shift", "Correr" }, { "Espacio", "Saltar" }, { "Clic der.", "Girar cámara" },
-        { "E", "Hablar / examinar" }, { "F", "Herramienta" }, { "C", "Manejar a Chalwa" }, { "Esc", "Pausa" },
+        { "W A S D", "Caminar" }, { "Shift", "Correr" }, { "Espacio", "Saltar" }, { "Clic der.", "Cámara" },
+        { "E", "Hablar" }, { "F", "Herramienta" }, { "C", "Dron Chalwa" }, { "Esc", "Pausa" },
     };
 
     void ConstruirControles()
     {
-        const float alto = 168f, ancho = 840f;
+        const float alto = 176f, ancho = 1000f;
         Image panel = UIFabrica.Tarjeta("Controles", hud.transform, 0.92f);
         grupoControles = panel.gameObject;
         UIFabrica.Poner(panel.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20), new Vector2(ancho, alto));
@@ -226,12 +228,13 @@ public class Interfaz : MonoBehaviour
         {
             int col = i % 4, fila = i / 4;
             RectTransform celda = UIFabrica.Rect("Control" + i, panel.transform);
-            UIFabrica.Poner(celda, new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + col * 204, -46 - fila * 58), new Vector2(196, 52));
+            UIFabrica.Poner(celda, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20 + col * 244, -48 - fila * 60), new Vector2(236, 54));
             string tecla = Controles[i, 0];
-            float anchoTecla = Mathf.Max(44f, 16f + tecla.Length * 12f);
+            float anchoTecla = Mathf.Max(48f, 20f + tecla.Length * 12f);
             Tecla(celda, tecla, new Vector2(0, 0), anchoTecla);
-            Text t = UIFabrica.Texto("Que", celda, Controles[i, 1], 17, new Color(0.9f, 0.9f, 1f), TextAnchor.MiddleLeft);
-            UIFabrica.Poner(t.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(anchoTecla + 10f, 0f), new Vector2(196f - anchoTecla - 10f, 50f));
+            Text t = UIFabrica.Texto("Que", celda, Controles[i, 1], 20, Color.white, TextAnchor.MiddleLeft);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UIFabrica.Poner(t.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(anchoTecla + 12f, 0f), new Vector2(236f - anchoTecla - 12f, 50f));
             teclasControles.Add(celda);
         }
 
@@ -254,7 +257,7 @@ public class Interfaz : MonoBehaviour
         UIFabrica.Poner(base_.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), pos + new Vector2(0, -3), new Vector2(ancho, 40));
         Image cara = UIFabrica.Panel("TeclaCara", padre, new Color(0.96f, 0.94f, 1f));
         UIFabrica.Poner(cara.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), pos + new Vector2(0, 1), new Vector2(ancho, 36));
-        Text t = UIFabrica.Texto("Letra", cara.transform, texto, 16, new Color(0.12f, 0.1f, 0.25f), TextAnchor.MiddleCenter, true);
+        Text t = UIFabrica.Texto("Letra", cara.transform, texto, 18, new Color(0.12f, 0.1f, 0.25f), TextAnchor.MiddleCenter, true);
         UIFabrica.Llenar(t.rectTransform);
     }
 
@@ -319,8 +322,9 @@ public class Interfaz : MonoBehaviour
         UIFabrica.Llenar(r);
         titulo = r.gameObject.AddComponent<CanvasGroup>();
         titulo.blocksRaycasts = false;
-        Image franja = UIFabrica.Panel("Franja", r, new Color(0.03f, 0.07f, 0.1f, 0.78f), false);
-        UIFabrica.Poner(franja.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(4000, 300));
+        Image franja = UIFabrica.Icono("Franja", r, UIFabrica.Suave, new Color(0.04f, 0.04f, 0.13f, 0.92f));
+        franja.preserveAspect = false;
+        UIFabrica.Poner(franja.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(3000, 700));
         tituloCap = UIFabrica.Texto("Capitulo", r, "", 30, UIFabrica.Turquesa, TextAnchor.MiddleCenter, true);
         UIFabrica.Poner(tituloCap.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 165), new Vector2(1600, 50));
         tituloNombre = UIFabrica.Texto("Nombre", r, "", 92, Color.white, TextAnchor.MiddleCenter, true);
@@ -328,7 +332,47 @@ public class Interfaz : MonoBehaviour
         UIFabrica.Sombrear(tituloNombre, 4f, 0.6f);
         tituloMomento = UIFabrica.Texto("Momento", r, "", 28, UIFabrica.Oro, TextAnchor.MiddleCenter, true);
         UIFabrica.Poner(tituloMomento.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1600, 50));
+        // tu misión, en una tarjeta que se lee bien
+        Image tm = UIFabrica.Tarjeta("Mision", r, 0.97f);
+        UIFabrica.Poner(tm.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -135), new Vector2(1160, 150));
+        Text tmT = UIFabrica.Texto("Titulo", tm.transform, "TU MISIÓN", 22, UIFabrica.Oro, TextAnchor.UpperCenter, true);
+        UIFabrica.Poner(tmT.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(1000, 30));
+        tituloMision = UIFabrica.Texto("Texto", tm.transform, "", 30, Color.white, TextAnchor.UpperCenter);
+        tituloMision.lineSpacing = 1.05f;
+        UIFabrica.Poner(tituloMision.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(1080, 90));
         titulo.alpha = 0f;
+
+        // cartel de nivel completado
+        RectTransform c = UIFabrica.Rect("Celebracion", raiz);
+        UIFabrica.Llenar(c);
+        celebra = c.gameObject.AddComponent<CanvasGroup>();
+        celebra.blocksRaycasts = false;
+        Image cf = UIFabrica.Icono("Fondo", c, UIFabrica.Suave, new Color(0.05f, 0.04f, 0.14f, 0.85f));
+        cf.preserveAspect = false;
+        UIFabrica.Poner(cf.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(2600, 620));
+        Image brillo = UIFabrica.Icono("Brillo", c, UIFabrica.Suave, new Color(1f, 0.78f, 0.3f, 0.35f));
+        brillo.preserveAspect = false;
+        UIFabrica.Poner(brillo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(1500, 300));
+        celebraTitulo = UIFabrica.Texto("Titulo", c, "", 96, UIFabrica.Oro, TextAnchor.MiddleCenter, true);
+        UIFabrica.Poner(celebraTitulo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1800, 130));
+        UIFabrica.Sombrear(celebraTitulo, 4f, 0.6f);
+        celebraNombre = UIFabrica.Texto("Nombre", c, "", 36, Color.white, TextAnchor.MiddleCenter, true);
+        UIFabrica.Poner(celebraNombre.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 85), new Vector2(1600, 50));
+        for (int i = 0; i < 3; i++)
+        {
+            Image e = UIFabrica.Icono("Estrella" + i, c, estrellaLlena != null ? estrellaLlena : UIFabrica.Estrella, UIFabrica.Oro);
+            UIFabrica.Poner(e.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 120, -10), new Vector2(100, 100));
+            celebraEstrellas.Add(e);
+        }
+        celebra.alpha = 0f;
+    }
+
+    public void Celebrar(string titulo_, string nombre, int estrellas)
+    {
+        celebraTitulo.text = titulo_;
+        celebraNombre.text = nombre;
+        celebraN = estrellas;
+        celebraT = 0f;
     }
 
     void ConstruirFlashes()
@@ -497,9 +541,28 @@ public class Interfaz : MonoBehaviour
         if (tituloT >= 0f)
         {
             tituloT += dt;
-            titulo.alpha = Mathf.Clamp01(Mathf.Min(tituloT * 2f, (4f - tituloT) * 1.5f));
             tituloNombre.rectTransform.anchoredPosition = new Vector2(0, 75 + (1f - Mathf.Clamp01(tituloT * 2f)) * 30f);
-            if (tituloT > 4f) { tituloT = -1f; titulo.alpha = 0f; }
+            titulo.alpha = Mathf.Clamp01(Mathf.Min(tituloT * 2f, (5.5f - tituloT) * 1.5f));
+            if (tituloT > 5.5f) { tituloT = -1f; titulo.alpha = 0f; }
+        }
+
+        // cartel de nivel completado: entra grande, las estrellas aparecen una por una
+        if (celebraT >= 0f)
+        {
+            celebraT += dt;
+            celebra.alpha = Mathf.Clamp01(Mathf.Min(celebraT * 3f, (3.3f - celebraT) * 3f));
+            float pop = celebraT < 0.35f ? Mathf.Lerp(1.6f, 1f, celebraT / 0.35f) : 1f + Mathf.Sin(celebraT * 5f) * 0.02f;
+            celebraTitulo.rectTransform.localScale = Vector3.one * pop;
+            for (int i = 0; i < celebraEstrellas.Count; i++)
+            {
+                float k = Mathf.Clamp01((celebraT - 0.6f - i * 0.35f) / 0.25f);
+                bool gano = i < celebraN;
+                celebraEstrellas[i].color = gano ? UIFabrica.Oro : new Color(0.35f, 0.32f, 0.5f, 0.7f);
+                float esc = k <= 0f ? 0f : (k < 1f ? Mathf.Lerp(1.8f, 1f, k) : 1f);
+                celebraEstrellas[i].rectTransform.localScale = Vector3.one * esc;
+                celebraEstrellas[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, (1f - k) * 90f);
+            }
+            if (celebraT > 3.3f) { celebraT = -1f; celebra.alpha = 0f; }
         }
 
         // destellos
@@ -516,7 +579,7 @@ public class Interfaz : MonoBehaviour
         tCapitulo.text = DatosJuego.Capitulos[Mathf.Clamp(n, 0, 10)];
 
         Objetivo actual = j.Actual;
-        float y = -112f;
+        float y = -92f;
         bool hayPista = false;
         for (int i = 0; i < puntosObj.Count; i++)
         {
@@ -525,38 +588,43 @@ public class Interfaz : MonoBehaviour
             textosObj[i].gameObject.SetActive(hay);
             if (!hay) continue;
             Objetivo o = j.Objetivos[i];
+            Text tx = textosObj[i];
             string cuenta = o.necesarios > 1 ? "   " + o.hechos + " / " + o.necesarios : "";
-            textosObj[i].text = o.texto + cuenta;
-            textosObj[i].font = UIFabrica.F(o == actual);
-            puntosObj[i].rectTransform.anchoredPosition = new Vector2(42f, y);
-            textosObj[i].rectTransform.anchoredPosition = new Vector2(64f, y);
+            tx.text = o.texto + cuenta;
+            tx.font = UIFabrica.F(o == actual);
+            float h = Mathf.Max(36f, tx.preferredHeight + 6f);
+            tx.rectTransform.sizeDelta = new Vector2(560f, h);
+            tx.rectTransform.anchoredPosition = new Vector2(64f, y - h * 0.5f);
+            puntosObj[i].rectTransform.anchoredPosition = new Vector2(42f, y - 18f);
             if (o.Completo)
             {
                 puntosObj[i].color = o.opcional ? UIFabrica.Oro : UIFabrica.Turquesa;
-                textosObj[i].color = new Color(0.6f, 0.95f, 0.75f, 0.85f);
+                tx.color = new Color(0.6f, 0.95f, 0.75f, 0.85f);
             }
             else if (o == actual)
             {
                 float p = 0.6f + Mathf.Sin(Time.unscaledTime * 4f) * 0.4f;
                 puntosObj[i].color = new Color(1f, 0.8f, 0.3f, p);
-                textosObj[i].color = new Color(1f, 0.9f, 0.6f);
+                tx.color = new Color(1f, 0.9f, 0.6f);
             }
             else
             {
                 puntosObj[i].color = o.opcional ? new Color(1f, 0.8f, 0.3f, 0.7f) : new Color(0.7f, 0.65f, 1f, 0.6f);
-                textosObj[i].color = o.opcional ? new Color(1f, 0.85f, 0.5f) : new Color(0.8f, 0.82f, 0.95f);
+                tx.color = o.opcional ? new Color(1f, 0.85f, 0.5f) : new Color(0.8f, 0.82f, 0.95f);
             }
-            y -= 44f;
+            y -= h + 4f;
             if (o == actual && !string.IsNullOrEmpty(o.pista))
             {
                 hayPista = true;
                 pistaObj.text = o.pista;
-                pistaObj.rectTransform.anchoredPosition = new Vector2(64f, y + 22f);
-                y -= o.pista.Length > 48 ? 54f : 30f;
+                float ph = pistaObj.preferredHeight + 4f;
+                pistaObj.rectTransform.sizeDelta = new Vector2(560f, ph);
+                pistaObj.rectTransform.anchoredPosition = new Vector2(64f, y + 2f);
+                y -= ph + 8f;
             }
         }
         pistaObj.gameObject.SetActive(hayPista);
-        tarjetaObjetivos.sizeDelta = new Vector2(640, -y - 6f);
+        tarjetaObjetivos.sizeDelta = new Vector2(640, -y + 12f);
 
         for (int i = 0; i < corazones.Count; i++)
         {
@@ -616,8 +684,10 @@ public class Interfaz : MonoBehaviour
     public void Dano() { tRojo = 1f; }
     public void Flash() { tBlanco = 1f; }
 
-    public void TituloNivel(int n, string nombre, string capitulo, MarcadorNivel.Momento m)
+    public void TituloNivel(int n, string nombre, string capitulo, MarcadorNivel.Momento m, string mision = "")
     {
+        tituloMision.text = mision;
+        tituloMision.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(mision));
         tituloCap.text = capitulo.ToUpper();
         tituloNombre.text = n + ".  " + nombre;
         tituloMomento.text = m == MarcadorNivel.Momento.Dia ? "DE DÍA" : m == MarcadorNivel.Momento.Atardecer ? "AL ATARDECER" : "DE NOCHE";

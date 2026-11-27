@@ -1100,6 +1100,117 @@ public class MundoVivo : MonoBehaviour
     }
 
     // =====================================================================
+    // LA META: un círculo de pilares de luz dorada con el letrero "META"
+    // =====================================================================
+    Transform metaObjetivo, portal, anilloPortal;
+    readonly List<Transform> pilares = new List<Transform>();
+    readonly List<Bicho> chispas = new List<Bicho>();
+    TextMesh letreroMeta;
+
+    public void MostrarMeta(Transform meta) { metaObjetivo = meta; }
+
+    void ConstruirPortal()
+    {
+        portal = new GameObject("Portal_Meta").transform;
+        portal.SetParent(transform, false);
+        Mesh caja = Formas.Caja(), punto = Formas.Bulto(1, 0f, 1);
+        Material oro = Mat(new Color(1f, 0.78f, 0.28f), 0f, true), claro = Mat(new Color(1f, 0.95f, 0.7f), 0f, true);
+        const int n = 12; const float radio = 2.4f;
+        for (int i = 0; i < n; i++)
+        {
+            float a = i * Mathf.PI * 2f / n;
+            GameObject p = Pieza("Pilar", portal, caja, oro, new Vector3(Mathf.Sin(a) * radio, 1.2f, Mathf.Cos(a) * radio), new Vector3(0.12f, 2.4f, 0.12f));
+            pilares.Add(p.transform);
+        }
+        anilloPortal = new GameObject("Anillo").transform; anilloPortal.SetParent(portal, false);
+        for (int i = 0; i < 20; i++)
+        {
+            float a = i * Mathf.PI * 2f / 20f;
+            Pieza("Luz", anilloPortal, punto, claro, new Vector3(Mathf.Sin(a) * radio, 0f, Mathf.Cos(a) * radio), Vector3.one * 0.22f);
+        }
+        Pieza("Suelo", portal, punto, oro, new Vector3(0f, 0.03f, 0f), new Vector3(radio * 2f, 0.04f, radio * 2f));
+        for (int i = 0; i < 18; i++)
+        {
+            GameObject c = Pieza("Chispa", portal, punto, claro, Vector3.zero, Vector3.one * 0.12f);
+            chispas.Add(new Bicho { t = c.transform, fase = Random.Range(0f, 1f), radio = Random.Range(0.3f, radio * 0.9f), vida = Random.Range(0f, 6.28f) });
+        }
+        GameObject l = new GameObject("Letrero");
+        l.transform.SetParent(portal, false); l.transform.localPosition = Vector3.up * 3.6f;
+        letreroMeta = l.AddComponent<TextMesh>();
+        Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        letreroMeta.font = f; l.GetComponent<MeshRenderer>().sharedMaterial = f.material;
+        letreroMeta.text = "META"; letreroMeta.fontSize = 90; letreroMeta.characterSize = 0.07f;
+        letreroMeta.anchor = TextAnchor.MiddleCenter; letreroMeta.fontStyle = FontStyle.Bold;
+        letreroMeta.color = new Color(1f, 0.85f, 0.35f);
+    }
+
+    void MoverPortal(float t)
+    {
+        bool ver = metaObjetivo != null && Juego.I != null && Juego.I.Jugando;
+        if (ver && portal == null) ConstruirPortal();
+        if (portal == null) return;
+        if (portal.gameObject.activeSelf != ver) portal.gameObject.SetActive(ver);
+        if (!ver) return;
+        Vector3 p = metaObjetivo.position;
+        if (DentroTerreno(p.x, p.z, 0f)) p.y = Mathf.Max(p.y, Altura(p.x, p.z));
+        portal.position = p;
+        // más brillante cuando la meta es lo que toca
+        Objetivo a = Juego.I.Actual;
+        bool toca = a != null && a.tipo == "meta";
+        float alto = toca ? 1f + Mathf.Sin(t * 3f) * 0.12f : 0.35f;
+        for (int i = 0; i < pilares.Count; i++)
+        {
+            float k = alto * (0.85f + Mathf.Sin(t * 4f + i) * 0.15f);
+            pilares[i].localScale = new Vector3(0.12f, 2.4f * k, 0.12f);
+            pilares[i].localPosition = new Vector3(pilares[i].localPosition.x, 1.2f * k, pilares[i].localPosition.z);
+        }
+        anilloPortal.localRotation = Quaternion.Euler(0f, t * 40f, 0f);
+        anilloPortal.localPosition = Vector3.up * (1.2f + Mathf.Sin(t * 1.5f) * 0.6f) * alto;
+        foreach (Bicho c in chispas)
+        {
+            float k = Mathf.Repeat(t * 0.35f + c.fase, 1f);
+            c.t.localPosition = new Vector3(Mathf.Sin(c.vida + t * 0.5f) * c.radio, k * 3.5f * alto, Mathf.Cos(c.vida + t * 0.5f) * c.radio);
+            c.t.localScale = Vector3.one * 0.12f * (1f - k) * (toca ? 1f : 0.5f);
+        }
+        letreroMeta.gameObject.SetActive(toca);
+        Camera cam = Camera.main;
+        if (cam != null) letreroMeta.transform.rotation = Quaternion.LookRotation(letreroMeta.transform.position - cam.transform.position);
+    }
+
+    // =====================================================================
+    // CELEBRACIÓN: lluvia de luces de colores alrededor de Valeria
+    // =====================================================================
+    readonly List<Bicho> confeti = new List<Bicho>();
+
+    public void Celebrar(Vector3 donde)
+    {
+        Mesh punto = Formas.Bulto(0, 0f, 1);
+        Color[] colores = { new Color(1f, 0.8f, 0.3f), new Color(0.65f, 0.5f, 1f), new Color(0.55f, 1f, 0.35f), new Color(1f, 0.45f, 0.4f), new Color(0.4f, 0.85f, 1f) };
+        for (int i = 0; i < 70; i++)
+        {
+            GameObject g = Pieza("Confeti", transform, punto, Mat(colores[i % colores.Length], 0f, true), Vector3.zero, Vector3.one * Random.Range(0.08f, 0.16f));
+            g.transform.position = donde + Vector3.up * 1f;
+            Vector3 v = new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)).normalized * Random.Range(1.5f, 4.5f) + Vector3.up * Random.Range(4f, 8f);
+            confeti.Add(new Bicho { t = g.transform, vel = v, vida = Random.Range(2.2f, 3.2f) });
+        }
+    }
+
+    void MoverConfeti(float dt)
+    {
+        for (int i = confeti.Count - 1; i >= 0; i--)
+        {
+            Bicho b = confeti[i];
+            b.vida -= dt;
+            if (b.t == null || b.vida <= 0f) { if (b.t != null) Destroy(b.t.gameObject); confeti.RemoveAt(i); continue; }
+            b.vel += Vector3.down * 6f * dt;
+            b.vel *= 1f - dt * 0.8f;
+            b.t.position += b.vel * dt;
+            b.t.Rotate(200f * dt, 300f * dt, 0f);
+            if (b.vida < 0.6f) b.t.localScale *= 1f - dt * 3f;
+        }
+    }
+
+    // =====================================================================
     // CADA CUADRO
     // =====================================================================
     void Update()
@@ -1114,6 +1225,8 @@ public class MundoVivo : MonoBehaviour
         MoverAves(t, dt);
         MoverAlpacas(t, dt);
         MoverBichos(t, dt, momento);
+        MoverPortal(t);
+        MoverConfeti(Time.unscaledDeltaTime);
 
         // los árboles se mecen con el viento
         for (int i = 0; i < arboles.Count; i++)

@@ -102,6 +102,22 @@ public static class DatosJuego
         "La voz del pueblo", "El bosque de los vigías", "El campamento", "La gran huida", "La última trucha"
     };
 
+    /// Lo que tienes que hacer en cada nivel (sale 5 segundos al empezar).
+    public static readonly string[] Misiones =
+    {
+        "",
+        "Llegas a Pariahuanca. Habla con Mama Rosa y Taita Teodoro para saber qué le pasó al río.",
+        "Ve a la piscigranja. Habla con el Ing. Remy y escanea los 4 estanques volando con Chalwa.",
+        "¡Un encapuchado robó tus muestras! Sigue sus huellas verdes, corre con Shift y atrápalo cuando se canse.",
+        "Toma 3 muestras del río. Cuidado con la neblina tóxica: recarga tu traje en las estaciones azules.",
+        "Maneja a Chalwa y encuentra la tubería escondida. Tómale una foto como prueba.",
+        "Escucha al pueblo y responde la entrevista de la radio con la verdad.",
+        "Entra al bosque de noche y encuentra a Marco sin que los vigías te vean.",
+        "Entra al campamento minero y fotografía las 3 pruebas del delito.",
+        "¡Te descubrieron! Escapa al bosque antes de que se acabe el tiempo.",
+        "Sana el río paso a paso y presenta tus pruebas a la fiscal.",
+    };
+
     public static readonly string[] Capitulos =
     {
         "", "Capítulo 1 · La Herida", "Capítulo 1 · La Herida", "Capítulo 1 · La Herida",

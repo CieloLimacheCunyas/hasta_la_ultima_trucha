@@ -140,6 +140,7 @@ public class Juego : MonoBehaviour
             if (kamil != null) kamil.transform.position = valeria.transform.position + valeria.transform.right * 1.3f;
         }
         angMenu = valeria != null ? valeria.transform.eulerAngles.y * Mathf.Deg2Rad : 0f;
+        if (MundoVivo.I != null) MundoVivo.I.MostrarMeta(null);
         AplicarMomento(MarcadorNivel.Momento.Noche);   // el menú es de noche: misterio nocturno
         Musica(musMenu);
         ui.MostrarMenu();
@@ -213,7 +214,8 @@ public class Juego : MonoBehaviour
         if (n == 9 && sfxAlarma != null) { alarma.clip = sfxAlarma; alarma.volume = 0.25f; alarma.Play(); }
 
         ui.OcultarMenus();
-        ui.TituloNivel(n, DatosJuego.NombresNiveles[n], DatosJuego.Capitulos[n], m != null ? m.momento : MarcadorNivel.Momento.Dia);
+        ui.TituloNivel(n, DatosJuego.NombresNiveles[n], DatosJuego.Capitulos[n], m != null ? m.momento : MarcadorNivel.Momento.Dia, DatosJuego.Misiones[n]);
+        if (MundoVivo.I != null) MundoVivo.I.MostrarMeta(m != null ? m.meta : null);
     }
 
     static Quaternion MirandoA(Vector3 desde, Vector3 hacia)
@@ -257,6 +259,7 @@ public class Juego : MonoBehaviour
             if (p == null) continue;
             bool activo = p.nivel == n;
             if (p.tipo == PuntoHerramienta.Tipo.Sanar && n != 10 && rioSanado) { p.Activar(false); continue; }
+            if (p.tipo == PuntoHerramienta.Tipo.RecargaTraje && p.gameObject.activeSelf != activo) p.gameObject.SetActive(activo);
             p.Activar(activo);
             p.Reiniciar();
             if (!activo && p.tipo == PuntoHerramienta.Tipo.Sanar && rioSanado && p.alCompletar != null) p.alCompletar.SetActive(true);
@@ -361,7 +364,7 @@ public class Juego : MonoBehaviour
                 break;
             case 3:
                 Obj("atrapar", "¡Atrapa a Ocín, el ladrón de muestras!").Lugar("ocin", ocin != null ? ocin.transform : null)
-                    .Pista("Corre con [Shift] y alcánzalo antes de que acabe el tiempo.");
+                    .Pista("Sigue sus huellas verdes. Cuando diga \"¡Uf!\", está cansado: ¡corre con [Shift]!");
                 TiempoRestante = 150f / Mathf.Max(0.8f, Dificultad);
                 break;
             case 4:
@@ -403,13 +406,13 @@ public class Juego : MonoBehaviour
         {
             string meta = n == 7 ? "Llega al borde del campamento sin que te atrapen"
                         : n == 9 ? "¡Escapa al bosque antes de que te atrapen!"
-                        : "Ve a la meta brillante";
+                        : "Entra al círculo de luz dorada (la meta)";
             Obj("meta", meta).Lugar(n.ToString(), m.meta).Pista("Sigue la flecha dorada hasta el anillo de luz.");
         }
 
         // Ficha del río de este nivel (opcional, da una estrella)
         string idFicha = "ficha_" + n.ToString("00");
-        Objetivo f = Obj("ficha", "Extra: encuentra la moneda dorada escondida", 1, true).Lugar(idFicha, Pista(idFicha));
+        Objetivo f = Obj("ficha", "Extra: busca la moneda dorada", 1, true).Lugar(idFicha, Pista(idFicha));
         if (TieneFicha(idFicha)) f.hechos = 1;
     }
 
@@ -639,12 +642,38 @@ public class Juego : MonoBehaviour
     {
         terminado = true;
         alarma.Stop();
-        yield return new WaitForSeconds(0.6f);
-        ActivarJuego(false);
         int est = 1 + (vidasPerdidas == 0 ? 1 : 0) + (TieneFicha("ficha_" + Nivel.ToString("00")) ? 1 : 0);
         Guardar(Nivel, est);
         if (Nivel == 7 && vidasPerdidas == 0) Logro("sin_ser_visto");
+
+        // pequeña celebración: lluvia de luces, cartel y la cámara gira alrededor de Valeria
+        if (valeria != null) valeria.bloqueado = true;
+        if (camara != null) camara.enabled = false;
+        if (dron != null) dron.SoltarControl();
         Sonar(sfxNivelCompletado);
+        ui.Celebrar("¡NIVEL COMPLETADO!", DatosJuego.NombresNiveles[Nivel], est);
+        if (MundoVivo.I != null && valeria != null) MundoVivo.I.Celebrar(valeria.transform.position);
+        if (MundoVivo.I != null) MundoVivo.I.MostrarMeta(null);
+        Camera c = Camera.main;
+        if (c != null && valeria != null)
+        {
+            Vector3 centro = valeria.transform.position + Vector3.up * 1.2f;
+            Vector3 desde = c.transform.position - centro; desde.y = 0f;
+            float ang = Mathf.Atan2(desde.x, desde.z);
+            float t = 0f;
+            while (t < 3.2f)
+            {
+                t += Time.unscaledDeltaTime;
+                float a = ang + t * 0.6f;
+                float r = Mathf.Lerp(5.5f, 3.8f, Mathf.SmoothStep(0f, 1f, t / 3.2f));
+                Vector3 pos = centro + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * r + Vector3.up * Mathf.Lerp(1.6f, 0.9f, t / 3.2f);
+                c.transform.position = Vector3.Lerp(c.transform.position, pos, Time.unscaledDeltaTime * 4f);
+                c.transform.rotation = Quaternion.Slerp(c.transform.rotation, Quaternion.LookRotation(centro - c.transform.position), Time.unscaledDeltaTime * 6f);
+                yield return null;
+            }
+        }
+        else yield return new WaitForSecondsRealtime(2.5f);
+        ActivarJuego(false);
         ui.NivelCompletado(Nivel, DatosJuego.NombresNiveles[Nivel], est, vidasPerdidas, TieneFicha("ficha_" + Nivel.ToString("00")));
     }
 
