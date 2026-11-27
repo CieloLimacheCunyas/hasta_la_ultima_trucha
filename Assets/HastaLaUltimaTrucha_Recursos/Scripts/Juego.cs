@@ -219,6 +219,11 @@ public class Juego : MonoBehaviour
         if (camara != null && valeria != null) camara.CambiarObjetivo(valeria.transform, 5.5f, 1.45f);
         Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9 || n == 12 || n == 14 || n == 16) ? musTension : (n == 10 || n == 18 || n == 20) ? musFinal : musExploracion);
         PrepararCena(n);
+        // las chacritas de donde sale la comida de la pachamanca (se quedan en el valle)
+        if (MundoVivo.I != null)
+            for (int i = 1; i <= 4; i++)
+                foreach (PuntoHerramienta p in puntos)
+                    if (p != null && p.id == "cosecha_" + i) MundoVivo.I.Chacra(p.transform.position, i - 1);
         if (MundoVivo.I != null) MundoVivo.I.Lluvia(n == 14);
         if (n == 9 && sfxAlarma != null) { alarma.clip = sfxAlarma; alarma.volume = 0.25f; alarma.Play(); }
 
@@ -468,10 +473,10 @@ public class Juego : MonoBehaviour
         Clonar("muestra_3", "soltar_3", 17, 2, "soltar truchitas", null);
         Clonar("muestra_1", "soltar_4", 17, 3, "soltar truchitas", PosDe(5, true, 142.5f, 210f));
 
-        Clonar("muestra_1", "cosecha_1", 19, 0, "recoger papas", LugarLibre(75f, 48f), 3.5f, PuntoHerramienta.Tipo.Muestra);
-        Clonar("muestra_1", "cosecha_2", 19, 1, "recoger choclos", LugarLibre(124f, 45f), 3.5f, PuntoHerramienta.Tipo.Muestra);
-        Clonar("muestra_1", "cosecha_3", 19, 2, "recoger habas", LugarLibre(60f, 86f), 3.5f, PuntoHerramienta.Tipo.Muestra);
-        Clonar("muestra_1", "cosecha_4", 19, 3, "traer leña para la pachamanca", LugarLibre(126f, 88f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_1", 19, 0, "recoger papas", LugarAbierto(75f, 46f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_2", 19, 1, "recoger choclos", LugarAbierto(126f, 42f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_3", 19, 2, "recoger habas", LugarAbierto(56f, 86f), 3.5f, PuntoHerramienta.Tipo.Muestra);
+        Clonar("muestra_1", "cosecha_4", 19, 3, "traer leña para la pachamanca", LugarAbierto(128f, 90f), 3.5f, PuntoHerramienta.Tipo.Muestra);
 
         // monedas doradas de los niveles nuevos
         string[,] fichas =

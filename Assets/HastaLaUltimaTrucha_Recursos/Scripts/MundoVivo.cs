@@ -1645,6 +1645,111 @@ public class MundoVivo : MonoBehaviour
     }
 
     // =====================================================================
+    // CHACRITAS (nivel 19: de aquí salen las papas, los choclos, las habas y la leña)
+    // =====================================================================
+    readonly HashSet<string> chacrasHechas = new HashSet<string>();
+
+    /// tipo: 0 papas · 1 choclos (maíz) · 2 habas · 3 leña
+    public void Chacra(Vector3 centro, int tipo)
+    {
+        string clave = Mathf.RoundToInt(centro.x) + "_" + Mathf.RoundToInt(centro.z);
+        if (terreno == null || !chacrasHechas.Add(clave)) return;
+        GameObject raiz = new GameObject(tipo == 3 ? "Leñera" : "Chacra");
+        raiz.transform.SetParent(transform, false);
+        raiz.transform.position = centro;
+        float yaw = Random.Range(0f, 360f);
+        Quaternion giro = Quaternion.Euler(0f, yaw, 0f);
+        Mesh caja = Formas.Caja(), bulto = Formas.Bulto(1, 0.15f, 17), redondo = Formas.Bulto(1, 0f, 3);
+        Material tierra = Mat(new Color(0.4f, 0.27f, 0.16f), 0.05f), tierraOscura = Mat(new Color(0.3f, 0.2f, 0.12f), 0.05f);
+        Material palo = Mat(new Color(0.45f, 0.32f, 0.2f), 0.1f), hoja = Mat(new Color(0.22f, 0.55f, 0.2f), 0.15f);
+
+        // pone una pieza en coordenadas de la chacra, apoyada en el suelo
+        System.Func<string, Mesh, Material, Vector3, Vector3, float, GameObject> P = (n, m, mat, local, esc, giroY) =>
+        {
+            Vector3 w = centro + giro * local;
+            float y = Altura(w.x, w.z);
+            GameObject g = Pieza(n, raiz.transform, m, mat, Vector3.zero, esc, true);
+            g.transform.position = new Vector3(w.x, y + local.y, w.z);
+            g.transform.rotation = giro * Quaternion.Euler(0f, giroY, 0f);
+            return g;
+        };
+
+        const float ancho = 6f, largo = 7f;
+        if (tipo != 3)
+        {
+            // cerco de palos
+            for (int i = 0; i <= 6; i++)
+            {
+                float k = i / 6f;
+                P("Estaca", caja, palo, new Vector3(-ancho / 2 - 0.3f, 0.5f, -largo / 2 + largo * k), new Vector3(0.1f, 1f, 0.1f), 0f);
+                P("Estaca", caja, palo, new Vector3(ancho / 2 + 0.3f, 0.5f, -largo / 2 + largo * k), new Vector3(0.1f, 1f, 0.1f), 0f);
+            }
+            for (int lado = -1; lado <= 1; lado += 2)
+                for (int r = 0; r < 2; r++)
+                    P("Travesaño", caja, palo, new Vector3(lado * (ancho / 2 + 0.3f), 0.45f + r * 0.35f, 0f), new Vector3(0.06f, 0.06f, largo), 0f);
+            // surcos y plantas
+            int surcos = 5;
+            for (int f = 0; f < surcos; f++)
+            {
+                float x = -ancho / 2 + 0.6f + f * (ancho - 1.2f) / (surcos - 1);
+                P("Surco", caja, f % 2 == 0 ? tierra : tierraOscura, new Vector3(x, 0.08f, 0f), new Vector3(0.7f, 0.25f, largo - 0.4f), 0f);
+                for (int k = 0; k < 6; k++)
+                {
+                    float z = -largo / 2 + 0.8f + k * (largo - 1.6f) / 5f;
+                    if (tipo == 0)
+                    {
+                        // papa: mata baja con florcitas moradas y blancas
+                        P("Mata_Papa", bulto, hoja, new Vector3(x, 0.38f, z), new Vector3(0.6f, 0.4f, 0.6f), Random.Range(0f, 360f));
+                        P("Flor", redondo, Mat(k % 2 == 0 ? new Color(0.7f, 0.45f, 0.9f) : new Color(0.97f, 0.97f, 0.95f), 0.2f), new Vector3(x + 0.1f, 0.62f, z), Vector3.one * 0.09f, 0f);
+                        if (k % 3 == 0) P("Papa", bulto, Mat(new Color(0.72f, 0.52f, 0.3f), 0.15f), new Vector3(x + 0.35f, 0.22f, z + 0.2f), new Vector3(0.14f, 0.1f, 0.12f), 0f);
+                    }
+                    else if (tipo == 1)
+                    {
+                        // maíz: caña alta, hojas largas y su choclo
+                        P("Caña", caja, Mat(new Color(0.45f, 0.62f, 0.25f), 0.15f), new Vector3(x, 1.1f, z), new Vector3(0.06f, 2f, 0.06f), 0f);
+                        GameObject h1 = P("Hoja", caja, hoja, new Vector3(x + 0.25f, 1.2f, z), new Vector3(0.6f, 0.03f, 0.12f), Random.Range(0f, 360f));
+                        h1.transform.rotation *= Quaternion.Euler(0f, 0f, -25f);
+                        GameObject h2 = P("Hoja", caja, hoja, new Vector3(x - 0.25f, 1.6f, z), new Vector3(0.6f, 0.03f, 0.12f), Random.Range(0f, 360f));
+                        h2.transform.rotation *= Quaternion.Euler(0f, 0f, 25f);
+                        P("Choclo", bulto, Mat(new Color(1f, 0.85f, 0.25f), 0.3f), new Vector3(x + 0.1f, 1.35f, z), new Vector3(0.1f, 0.25f, 0.1f), 0f);
+                        P("Penacho", redondo, Mat(new Color(0.85f, 0.7f, 0.4f), 0.1f), new Vector3(x, 2.15f, z), new Vector3(0.12f, 0.2f, 0.12f), 0f);
+                    }
+                    else
+                    {
+                        // habas: mata mediana con vainas verdes
+                        P("Mata_Haba", bulto, Mat(new Color(0.3f, 0.5f, 0.22f), 0.15f), new Vector3(x, 0.55f, z), new Vector3(0.5f, 0.7f, 0.5f), Random.Range(0f, 360f));
+                        P("Vaina", bulto, Mat(new Color(0.55f, 0.78f, 0.3f), 0.3f), new Vector3(x + 0.2f, 0.6f, z + 0.05f), new Vector3(0.05f, 0.2f, 0.06f), 0f);
+                        P("Florecita", redondo, Mat(new Color(0.95f, 0.95f, 0.95f), 0.2f), new Vector3(x - 0.15f, 0.85f, z), Vector3.one * 0.07f, 0f);
+                    }
+                }
+            }
+            string[] nombres = { "Chacra de papas", "Chacra de maíz", "Chacra de habas" };
+            GameObject cartel = P("Cartel", caja, palo, new Vector3(-ancho / 2 - 0.6f, 0.7f, -largo / 2 - 0.6f), new Vector3(0.12f, 1.4f, 0.12f), 0f);
+            Letrero(cartel.transform, nombres[tipo], "Recoge aquí con [F]", 1.2f);
+        }
+        else
+        {
+            // leñera: troncos apilados, un tocón con su hacha y astillas
+            Material tronco = Mat(new Color(0.5f, 0.34f, 0.2f), 0.1f), corte = Mat(new Color(0.85f, 0.7f, 0.45f), 0.1f);
+            for (int fila = 0; fila < 3; fila++)
+                for (int i = 0; i < 5 - fila; i++)
+                {
+                    GameObject t = P("Tronco", bulto, tronco, new Vector3(-1f + i * 0.45f + fila * 0.22f, 0.2f + fila * 0.36f, 0f), new Vector3(0.36f, 0.36f, 1.8f), 0f);
+                    t.transform.rotation = giro * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+                }
+            P("Tocon", caja, tronco, new Vector3(1.8f, 0.3f, 0.8f), new Vector3(0.6f, 0.6f, 0.6f), 20f);
+            P("Corte", caja, corte, new Vector3(1.8f, 0.61f, 0.8f), new Vector3(0.55f, 0.02f, 0.55f), 20f);
+            GameObject mango = P("Hacha_Mango", caja, palo, new Vector3(1.8f, 0.95f, 0.8f), new Vector3(0.05f, 0.7f, 0.05f), 0f);
+            mango.transform.rotation *= Quaternion.Euler(0f, 0f, 20f);
+            P("Hacha_Hoja", caja, Mat(new Color(0.6f, 0.62f, 0.65f), 0.7f), new Vector3(1.72f, 0.7f, 0.8f), new Vector3(0.2f, 0.12f, 0.03f), 0f);
+            for (int i = 0; i < 8; i++)
+                P("Astilla", caja, corte, new Vector3(1.8f + Random.Range(-0.9f, 0.9f), 0.03f, 0.8f + Random.Range(-0.9f, 0.9f)), new Vector3(0.25f, 0.04f, 0.08f), Random.Range(0f, 360f));
+            GameObject cartel = P("Cartel", caja, palo, new Vector3(-1.8f, 0.7f, -1f), new Vector3(0.12f, 1.4f, 0.12f), 0f);
+            Letrero(cartel.transform, "Leña para la pachamanca", "Recoge aquí con [F]", 1.2f);
+        }
+    }
+
+    // =====================================================================
     // LA GRAN CENA DEL PUEBLO (niveles 19 y 20)
     // =====================================================================
     GameObject cena, comidaCena;
