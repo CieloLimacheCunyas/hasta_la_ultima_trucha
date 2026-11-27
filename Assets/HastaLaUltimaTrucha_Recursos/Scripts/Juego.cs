@@ -1,5 +1,5 @@
 // Hasta la Última Trucha – El cerebro del juego.
-// Maneja los 10 niveles: objetivos, vidas, tiempo, día/atardecer/noche, música,
+// Maneja los 18 niveles: objetivos, vidas, tiempo, día/atardecer/noche, música,
 // estrellas, guardado, fichas, logros y el final.
 using System.Collections;
 using System.Collections.Generic;
@@ -99,6 +99,7 @@ public class Juego : MonoBehaviour
             dron = zonas.GetComponentInChildren<DronChalwa>(true);
             kamil = zonas.GetComponentInChildren<SeguirJugador>(true);
             CrearEscanerCuartoEstanque();
+            try { CrearNivelesNuevos(); } catch (System.Exception e) { Debug.LogWarning("Niveles nuevos: " + e.Message); }
             puntos = zonas.GetComponentsInChildren<PuntoHerramienta>(true);
             interactuables = zonas.GetComponentsInChildren<Interactuable>(true);
             remy = Buscar("Remy");
@@ -113,6 +114,8 @@ public class Juego : MonoBehaviour
         GameObject n = GameObject.Find("Niebla_Cianuro");
         if (n != null) niebla = n.GetComponentsInChildren<ParticleSystem>(true);
 
+        // quien ya terminó el nivel 10 (cuando era el final) puede seguir con el 11
+        if (PlayerPrefs.GetInt("estrellas_10", 0) > 0 && PlayerPrefs.GetInt("nivel_max", 1) < 11) PlayerPrefs.SetInt("nivel_max", 11);
         AudioListener.volume = PlayerPrefs.GetFloat("vol_general", 0.9f);
         ui = GetComponent<Interfaz>();
         if (ui == null) ui = gameObject.AddComponent<Interfaz>();
@@ -140,7 +143,7 @@ public class Juego : MonoBehaviour
             if (kamil != null) kamil.transform.position = valeria.transform.position + valeria.transform.right * 1.3f;
         }
         angMenu = valeria != null ? valeria.transform.eulerAngles.y * Mathf.Deg2Rad : 0f;
-        if (MundoVivo.I != null) { MundoVivo.I.MostrarMeta(null); MundoVivo.I.PonerEscondites(null); }
+        if (MundoVivo.I != null) { MundoVivo.I.MostrarMeta(null); MundoVivo.I.PonerEscondites(null); MundoVivo.I.Lluvia(false); }
         AplicarMomento(MarcadorNivel.Momento.Noche);   // el menú es de noche: misterio nocturno
         Musica(musMenu);
         ui.MostrarMenu();
@@ -154,7 +157,7 @@ public class Juego : MonoBehaviour
 
     public void Jugar(int n)
     {
-        n = Mathf.Clamp(n, 1, 10);
+        n = Mathf.Clamp(n, 1, DatosJuego.TotalNiveles);
         if (n == 1 && PlayerPrefs.GetInt("manual_visto", 0) == 0)
         {
             ui.MostrarManual(() => { PlayerPrefs.SetInt("manual_visto", 1); IniciarNivel(1); });
@@ -163,11 +166,12 @@ public class Juego : MonoBehaviour
         IniciarNivel(n);
     }
 
-    public int NivelDesbloqueado => Mathf.Clamp(PlayerPrefs.GetInt("nivel_max", 1), 1, 10);
+    public int NivelDesbloqueado => Mathf.Clamp(PlayerPrefs.GetInt("nivel_max", 1), 1, DatosJuego.TotalNiveles);
     public int Estrellas(int n) => PlayerPrefs.GetInt("estrellas_" + n, 0);
-    public int TotalEstrellas { get { int s = 0; for (int i = 1; i <= 10; i++) s += Estrellas(i); return s; } }
+    public int TotalEstrellas { get { int s = 0; for (int i = 1; i <= DatosJuego.TotalNiveles; i++) s += Estrellas(i); return s; } }
     public static bool TieneFicha(string id) => PlayerPrefs.GetInt("ficha_" + id, 0) == 1;
-    public int TotalFichas { get { int s = 0; for (int i = 1; i <= 10; i++) if (TieneFicha("ficha_" + i.ToString("00"))) s++; return s; } }
+    public int TotalFichas { get { int s = 0; for (int i = 1; i <= DatosJuego.TotalNiveles; i++) if (TieneFicha("ficha_" + i.ToString("00"))) s++; return s; } }
+    public static int EstrellasMax => DatosJuego.TotalNiveles * 3;
 
     // =====================================================================
     // NIVELES
@@ -211,7 +215,8 @@ public class Juego : MonoBehaviour
 
         ActivarJuego(true);
         if (camara != null && valeria != null) camara.CambiarObjetivo(valeria.transform, 5.5f, 1.45f);
-        Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9) ? musTension : n == 10 ? musFinal : musExploracion);
+        Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9 || n == 12 || n == 14 || n == 16) ? musTension : (n == 10 || n == 18) ? musFinal : musExploracion);
+        if (MundoVivo.I != null) MundoVivo.I.Lluvia(n == 14);
         if (n == 9 && sfxAlarma != null) { alarma.clip = sfxAlarma; alarma.volume = 0.25f; alarma.Play(); }
 
         ui.OcultarMenus();
@@ -225,13 +230,14 @@ public class Juego : MonoBehaviour
     //   6 uno · 7-9 todos (el campamento) · 10 dos saboteadores
     // Siempre hay arbustos con flores para esconderse cerca de cada objetivo.
     // ---------------------------------------------------------------------
-    static readonly int[] VigiasPorNivel = { 0, 0, 1, 0, 2, 0, 1, -1, -1, -1, 2 };
-    static readonly float[] SuavidadPorNivel = { 1f, 1f, 0.55f, 1f, 0.6f, 1f, 0.65f, 0.8f, 0.72f, 0.9f, 0.65f };
+    //   11 dos · 12 Ocín · 13 dron · 14 tormenta · 15 uno · 16 todos · 17 dos · 18 ninguno
+    static readonly int[] VigiasPorNivel = { 0, 0, 1, 0, 2, 0, 1, -1, -1, -1, 2, 2, 0, 0, 0, 1, -1, 2, 0 };
+    static readonly float[] SuavidadPorNivel = { 1f, 1f, 0.55f, 1f, 0.6f, 1f, 0.65f, 0.8f, 0.72f, 0.9f, 0.65f, 0.7f, 1f, 1f, 1f, 0.7f, 0.85f, 0.75f, 1f };
 
     void PonerVigias(int n, MarcadorNivel m)
     {
-        int cuantos = VigiasPorNivel[Mathf.Clamp(n, 0, 10)];
-        float suave = SuavidadPorNivel[Mathf.Clamp(n, 0, 10)];
+        int cuantos = VigiasPorNivel[Mathf.Clamp(n, 0, VigiasPorNivel.Length - 1)];
+        float suave = SuavidadPorNivel[Mathf.Clamp(n, 0, SuavidadPorNivel.Length - 1)];
         var lugares = new List<Vector3>();
         foreach (Objetivo o in Objetivos)
         {
@@ -288,7 +294,7 @@ public class Juego : MonoBehaviour
             if (activos > 0 && m != null && m.meta != null) lugares.Add(m.meta.position);
             MundoVivo.I.PonerEscondites(activos > 0 ? lugares : null);
         }
-        if (activos > 0 && n <= 6)
+        if (activos > 0 && (n <= 6 || n == 11 || n == 15))
             ui.Aviso("¡Cuidado! Un encapuchado vigila. No pises su luz amarilla y escóndete en los arbustos con flores.", UIFabrica.Rojo);
     }
 
@@ -305,34 +311,36 @@ public class Juego : MonoBehaviour
         {
             if (g == null) continue;
             bool tuerto = g.name.Contains("Tuerto");
-            bool activo = tuerto ? (n == 8 || n == 9) : (n >= 7 && n <= 9);
+            bool activo = tuerto ? (n == 8 || n == 9 || n == 16) : (n >= 7 && n <= 9 || n == 16);
             g.gameObject.SetActive(activo);
             if (activo) g.Reiniciar();
         }
         if (n == 9) GuardiaVigia.Alerta = 1.5f;
+        if (n == 16) GuardiaVigia.Alerta = 1.15f;
 
         // Ocín solo en el nivel 3
         if (ocin != null)
         {
-            ocin.gameObject.SetActive(n == 3);
-            if (n == 3) ocin.Reiniciar();
+            ocin.gameObject.SetActive(n == 3 || n == 12);
+            if (n == 3 || n == 12) ocin.Reiniciar();
         }
 
         // Chalwa sigue a Valeria en el nivel 5; el resto del tiempo, a Remy
         if (dron != null)
         {
             dron.SoltarControl();
-            dron.dueno = n == 5 && valeria != null ? valeria.transform : remy;
-            if (n == 5 && marcadores.TryGetValue(5, out MarcadorNivel m5) && m5.inicio != null)
-                dron.transform.position = m5.inicio.position + Vector3.up * 2f + Vector3.right * 2f;
+            bool conDron = n == 5 || n == 13;
+            dron.dueno = conDron && valeria != null ? valeria.transform : remy;
+            if (conDron && marcadores.TryGetValue(n, out MarcadorNivel md) && md.inicio != null)
+                dron.transform.position = md.inicio.position + Vector3.up * 2f + Vector3.right * 2f;
         }
 
         // puntos de herramienta del nivel
         foreach (PuntoHerramienta p in puntos)
         {
             if (p == null) continue;
-            bool activo = p.nivel == n;
-            if (p.tipo == PuntoHerramienta.Tipo.Sanar && n != 10 && rioSanado) { p.Activar(false); continue; }
+            bool activo = p.nivel == n || (n == 17 && p.tipo == PuntoHerramienta.Tipo.Sanar);
+            if (p.tipo == PuntoHerramienta.Tipo.Sanar && n != 10 && n != 17 && rioSanado) { p.Activar(false); continue; }
             if (p.tipo == PuntoHerramienta.Tipo.RecargaTraje && p.gameObject.activeSelf != activo) p.gameObject.SetActive(activo);
             p.Activar(activo);
             p.Reiniciar();
@@ -347,12 +355,18 @@ public class Juego : MonoBehaviour
             else it.usado = false;
         }
 
-        // el río: tóxico hasta que lo sanes en el nivel 10
-        if (n == 10 && rioSanado)
+        // el río: tóxico hasta que lo sanes (nivel 10 y otra vez en el 17, tras el nuevo derrame)
+        if (n != 18 && rioSanado && (n == 10 || n == 17 || n >= 11))
         {
             rioSanado = false;
             RioToxico();
             if (rio != null) rio.Reiniciar();
+        }
+        if (n == 18 && !rioSanado)
+        {
+            rioSanado = true;
+            if (rio != null) rio.Sanar();
+            foreach (ParticleSystem ps in niebla) if (ps != null) ps.Stop();
         }
         CalidadAgua = rioSanado ? 100f : 10f;
     }
@@ -380,8 +394,165 @@ public class Juego : MonoBehaviour
 
     Transform Punto(string id)
     {
-        foreach (PuntoHerramienta p in puntos) if (p != null && p.id == id && p.nivel == Nivel) return p.transform;
+        foreach (PuntoHerramienta p in puntos) if (p != null && p.id == id && (p.nivel == Nivel || (Nivel == 17 && p.tipo == PuntoHerramienta.Tipo.Sanar))) return p.transform;
         return null;
+    }
+
+    // =====================================================================
+    // NIVELES 11 A 18: se arman al dar Play, reusando lugares del valle
+    // =====================================================================
+    static float Suelo(float x, float z)
+    {
+        Terrain t = Terrain.activeTerrain;
+        return t != null ? t.SampleHeight(new Vector3(x, 0f, z)) + t.transform.position.y : 20.5f;
+    }
+
+    Vector3 PosDe(int nivel, bool inicio, float x, float z)
+    {
+        if (marcadores.TryGetValue(nivel, out MarcadorNivel m))
+        {
+            Transform t = inicio ? m.inicio : m.meta;
+            if (t != null) return t.position;
+        }
+        return new Vector3(x, Suelo(x, z), z);
+    }
+
+    Vector3 PosNombre(string nombre, float x, float z)
+    {
+        Transform t = Buscar(nombre);
+        return t != null ? t.position : new Vector3(x, Suelo(x, z), z);
+    }
+
+    void CrearNivelesNuevos()
+    {
+        if (marcadores.ContainsKey(11)) return;
+        Transform carpeta = zonas.Find("Niveles");
+        if (carpeta == null) carpeta = zonas;
+        var M = MarcadorNivel.Momento.Dia;
+        var A = MarcadorNivel.Momento.Atardecer;
+        var N = MarcadorNivel.Momento.Noche;
+        NuevoNivel(carpeta, 11, A, PosDe(4, true, 160f, 152f), PosDe(4, false, 136.5f, 208f));
+        NuevoNivel(carpeta, 12, N, PosDe(3, true, 160f, 152f), new Vector3(145f, Suelo(145f, 166f), 166f));
+        NuevoNivel(carpeta, 13, M, PosDe(8, true, 256f, 248f), new Vector3(238f, Suelo(238f, 236f), 236f));
+        NuevoNivel(carpeta, 14, A, PosDe(6, true, 96f, 64f), PosDe(10, false, 69.3f, 94.5f));
+        NuevoNivel(carpeta, 15, M, PosDe(6, true, 96f, 64f), PosDe(6, false, 81.3f, 50.4f));
+        NuevoNivel(carpeta, 16, N, PosDe(8, true, 256f, 248f), PosDe(9, false, 180f, 220f));
+        NuevoNivel(carpeta, 17, M, PosDe(10, true, 162.2f, 184f), PosDe(4, false, 136.5f, 208f));
+        NuevoNivel(carpeta, 18, A, PosDe(6, true, 96f, 64f), PosDe(10, false, 69.3f, 94.5f));
+
+        // puntos dorados nuevos (copias de los que ya existen)
+        Clonar("muestra_1", "apelacion_1", 11, 0, "tomar la muestra frente a testigos", null);
+        Clonar("muestra_2", "apelacion_2", 11, 1, "tomar la muestra frente a testigos", null);
+        Clonar("muestra_3", "apelacion_3", 11, 2, "tomar la muestra frente a testigos", null);
+
+        Vector3 bidones = PosNombre("Bidon_Cianuro", 293f, 273f);
+        Vector3 oficina = PosNombre("Mapa_Mina", 308.7f, 271f);
+        Vector3 camiones = PosNombre("Personaje_El_Tuerto", 298f, 284f);
+        Clonar("tuberia_dron", "cielo_1", 13, 0, "fotografiar los bidones de cianuro", bidones + Vector3.up * 2.5f, 6f);
+        Clonar("tuberia_dron", "cielo_2", 13, 1, "fotografiar la oficina de la mina", oficina + Vector3.up * 3f, 6f);
+        Clonar("tuberia_dron", "cielo_3", 13, 2, "fotografiar el camino de los camiones", camiones + Vector3.up * 2.5f, 6f);
+
+        Clonar("pista_bidones", "secreto_1", 16, 0, "fotografiar el registro de bidones", null);
+        Clonar("pista_tuberia", "secreto_2", 16, 1, "fotografiar los planos de la presa", null);
+        Clonar("pista_libro_cuentas", "secreto_3", 16, 2, "fotografiar el libro secreto", null);
+
+        Clonar("muestra_1", "soltar_1", 17, 0, "soltar truchitas", null);
+        Clonar("muestra_2", "soltar_2", 17, 1, "soltar truchitas", null);
+        Clonar("muestra_3", "soltar_3", 17, 2, "soltar truchitas", null);
+        Clonar("muestra_1", "soltar_4", 17, 3, "soltar truchitas", PosDe(5, true, 142.5f, 210f));
+
+        // monedas doradas de los niveles nuevos
+        string[,] fichas =
+        {
+            { "Muestras con testigos", "Cuando la comunidad acompaña la toma de muestras (monitoreo participativo), nadie puede decir que los resultados se inventaron." },
+            { "Cuidar las pruebas", "Las pruebas se guardan anotando quién las tuvo y cuándo. Así se demuestra que nadie las cambió." },
+            { "Drones para la ciencia", "Los drones ayudan a vigilar ríos y bosques desde el aire, sin poner en riesgo a las personas." },
+            { "¿Qué es un relave?", "Es el barro que queda al sacar el mineral. Si la presa que lo guarda falla, puede contaminar ríos enteros." },
+            { "Tu derecho a saber", "En el Perú, la ANA vigila la calidad del agua y la OEFA fiscaliza a las empresas. Puedes pedirles información y hacer denuncias." },
+            { "Planos que hablan", "Una presa de relaves necesita estudios de seguridad. Ocultar los riesgos pone en peligro a todo el valle." },
+            { "Volver a poblar", "Antes de soltar peces hay que asegurarse de que el agua esté limpia y fría: la trucha necesita mucho oxígeno." },
+            { "La última trucha", "Cuidar el agua es tarea de todos: ODS 6 (agua limpia) y ODS 15 (vida de ecosistemas)." },
+        };
+        Vector2[] dondeFicha =
+        {
+            new Vector2(170f, 177f), new Vector2(125f, 95f), new Vector2(262f, 238f), new Vector2(95f, 96f),
+            new Vector2(60f, 58f), new Vector2(276f, 290f), new Vector2(155f, 196f), new Vector2(112f, 104f),
+        };
+        Interactuable molde = null;
+        foreach (Interactuable it in zonas.GetComponentsInChildren<Interactuable>(true))
+            if (it.tipo == Interactuable.Tipo.Ficha) { molde = it; break; }
+        if (molde == null) return;
+        for (int i = 0; i < 8; i++)
+        {
+            int nivel = 11 + i;
+            Vector3 p = LugarLibre(dondeFicha[i].x, dondeFicha[i].y) + Vector3.up * 1.2f;
+            GameObject g = Instantiate(molde.gameObject, molde.transform.parent);
+            g.name = "Ficha_del_Rio_" + nivel;
+            g.transform.position = p;
+            Interactuable f = g.GetComponent<Interactuable>();
+            f.id = "ficha_" + nivel.ToString("00");
+            f.titulo = fichas[i, 0]; f.texto = fichas[i, 1];
+            f.usado = false;
+        }
+    }
+
+    /// Un lugar cerca de (x, z) sin casas ni muros encima.
+    static Vector3 LugarLibre(float x, float z)
+    {
+        for (int k = 0; k < 12; k++)
+        {
+            float a = k * 0.9f, r = k * 1.5f;
+            float px = x + Mathf.Cos(a) * r, pz = z + Mathf.Sin(a) * r;
+            Vector3 p = new Vector3(px, Suelo(px, pz), pz);
+            bool libre = true;
+            foreach (Collider c in Physics.OverlapSphere(p + Vector3.up * 1.2f, 1f, ~0, QueryTriggerInteraction.Ignore))
+                if (!(c is TerrainCollider)) { libre = false; break; }
+            if (libre) return p;
+        }
+        return new Vector3(x, Suelo(x, z), z);
+    }
+
+    void NuevoNivel(Transform carpeta, int n, MarcadorNivel.Momento momento, Vector3 inicio, Vector3 meta)
+    {
+        GameObject g = new GameObject("Nivel_" + n + "_" + DatosJuego.NombresNiveles[n].Replace(" ", "_"));
+        g.transform.SetParent(carpeta, false);
+        MarcadorNivel m = g.AddComponent<MarcadorNivel>();
+        m.numero = n; m.nombre = DatosJuego.NombresNiveles[n]; m.capitulo = DatosJuego.Capitulos[n];
+        m.objetivo = DatosJuego.Misiones[n]; m.momento = momento;
+        m.inicio = new GameObject("Inicio").transform; m.inicio.SetParent(g.transform, false); m.inicio.position = inicio;
+        m.meta = new GameObject("Meta").transform; m.meta.SetParent(g.transform, false); m.meta.position = meta;
+        SphereCollider sc = m.meta.gameObject.AddComponent<SphereCollider>();
+        sc.isTrigger = true; sc.radius = 2.6f; sc.center = Vector3.up;
+        marcadores[n] = m;
+    }
+
+    void Clonar(string origen, string id, int nivel, int numero, string accion, Vector3? donde, float radio = -1f)
+    {
+        PuntoHerramienta o = null;
+        foreach (PuntoHerramienta p in zonas.GetComponentsInChildren<PuntoHerramienta>(true))
+            if (p.id == origen) { o = p; break; }
+        if (o == null) { Debug.LogWarning("No encontré el punto " + origen); return; }
+        GameObject g = Instantiate(o.gameObject, o.transform.parent);
+        g.name = "Punto_" + id;
+        PuntoHerramienta c = g.GetComponent<PuntoHerramienta>();
+        c.id = id; c.nivel = nivel; c.numero = numero; c.accion = accion;
+        if (radio > 0f) c.radio = radio;
+        if (donde.HasValue)
+        {
+            Vector3 d = donde.Value;
+            if (o.tipo != PuntoHerramienta.Tipo.FotoDron)
+                d.y = Suelo(d.x, d.z) + (o.transform.position.y - Suelo(o.transform.position.x, o.transform.position.z));
+            g.transform.position = d;
+        }
+        // si la luz dorada era un objeto aparte, también se copia
+        if (o.marcador != null && !o.marcador.transform.IsChildOf(o.transform))
+        {
+            GameObject mk = Instantiate(o.marcador, o.marcador.transform.parent);
+            mk.name = "Marcador_" + id;
+            mk.transform.position = g.transform.position + (o.marcador.transform.position - o.transform.position);
+            c.marcador = mk;
+        }
+        c.alCompletar = null;
     }
 
     /// La piscigranja tiene 4 estanques: si el cuarto no tiene escáner, se lo pone (copiando al primero).
@@ -474,12 +645,62 @@ public class Juego : MonoBehaviour
                     .Lugar("sanar_1", Punto("sanar_1")).Lugar("sanar_2", Punto("sanar_2")).Lugar("sanar_3", Punto("sanar_3")).Lugar("sanar_4", Punto("sanar_4"));
                 Obj("audiencia", "Presenta tus pruebas a la Fiscal Elena Armey").Lugar("ok", Buscar("Fiscal")).Pista("Acércate a la fiscal y pulsa [E].");
                 break;
+            case 11:
+                Obj("hablar", "Habla con el Ing. Remy").Lugar("Remy", Buscar("Remy")).Pista("Acércate y pulsa [E].");
+                Obj("muestra", "Toma 3 muestras nuevas frente a testigos", 3).Pista("Párate en cada luz dorada del río y mantén [F]. ¡Esquiva la luz amarilla de los vigías!")
+                    .Lugar("apelacion_1", Punto("apelacion_1")).Lugar("apelacion_2", Punto("apelacion_2")).Lugar("apelacion_3", Punto("apelacion_3"));
+                break;
+            case 12:
+                Obj("atrapar", "¡Atrapa a Ocín y recupera el disco duro!").Lugar("ocin", ocin != null ? ocin.transform : null)
+                    .Pista("Es de noche: sigue sus huellas verdes que brillan. Cuando diga \"¡Uf!\", ¡corre con [Shift]!");
+                Obj("hablar", "Lleva el disco duro al Ing. Remy").Lugar("Remy", Buscar("Remy")).Pista("Sigue la flecha dorada hasta la piscigranja y pulsa [E].");
+                TiempoRestante = 160f / Mathf.Max(0.8f, Dificultad);
+                break;
+            case 13:
+                Obj("dron", "Toma el control de Chalwa, el dron").Lugar("on", dron != null ? dron.transform : null)
+                    .Pista("Acércate al dron y pulsa [C].");
+                Obj("foto", "Fotografía desde el aire: bidones, oficina y camiones", 3)
+                    .Lugar("cielo_1", Punto("cielo_1")).Lugar("cielo_2", Punto("cielo_2")).Lugar("cielo_3", Punto("cielo_3"))
+                    .Pista("Vuela hasta cada luz dorada y mantén [F]. No te alejes mucho: Chalwa pierde la señal.");
+                break;
+            case 14:
+                Obj("hablar", "Avisa a 3 familias: ¡la presa puede romperse!", 3)
+                    .Lugar("Rosa", Buscar("Rosa")).Lugar("Teodoro", Buscar("Teodoro")).Lugar("Hilario", Buscar("Hilario"))
+                    .Pista("Corre con [Shift] hasta cada uno y pulsa [E]. ¡Mira el reloj!");
+                TiempoRestante = 170f / Mathf.Max(0.8f, Dificultad);
+                break;
+            case 15:
+                Obj("hablar", "Escucha a Don Hilario y a Juanita", 2).Lugar("Hilario", Buscar("Hilario")).Lugar("Juanita", Buscar("Juanita"))
+                    .Pista("Acércate a cada uno y pulsa [E].");
+                Obj("entrevista", "Gana el debate en Radio Pariahuanca").Lugar("ok", Buscar("Lucho"))
+                    .Pista("Habla con Lucho [E]. Responde con pruebas y calma: necesitas 70 % de confianza.");
+                break;
+            case 16:
+                Obj("foto", "Fotografía los 3 documentos secretos", 3)
+                    .Lugar("secreto_1", Punto("secreto_1")).Lugar("secreto_2", Punto("secreto_2")).Lugar("secreto_3", Punto("secreto_3"))
+                    .Pista("Todos los vigías están despiertos. Escóndete en los arbustos con flores y avanza cuando pase su luz.");
+                break;
+            case 17:
+                Obj("sanar", "Sana el río: barrera, canal, filtro y totora", 4).Pista("Ve a cada luz dorada en orden y mantén [F].")
+                    .Lugar("sanar_1", Punto("sanar_1")).Lugar("sanar_2", Punto("sanar_2")).Lugar("sanar_3", Punto("sanar_3")).Lugar("sanar_4", Punto("sanar_4"));
+                Obj("muestra", "Suelta truchitas en 4 lugares del río", 4)
+                    .Lugar("soltar_1", Punto("soltar_1")).Lugar("soltar_2", Punto("soltar_2")).Lugar("soltar_3", Punto("soltar_3")).Lugar("soltar_4", Punto("soltar_4"))
+                    .Pista("Párate en cada luz dorada junto al agua y mantén [F].");
+                break;
+            case 18:
+                Obj("hablar", "Reúne a 3 testigos del pueblo", 3)
+                    .Lugar("Rosa", Buscar("Rosa")).Lugar("Teodoro", Buscar("Teodoro")).Lugar("Juanita", Buscar("Juanita"))
+                    .Pista("Habla con Mama Rosa, Taita Teodoro y Juanita [E].");
+                Obj("audiencia", "Gran audiencia final ante la Fiscal").Lugar("ok", Buscar("Fiscal"))
+                    .Pista("Ve al local comunal, habla con la fiscal [E] y elige las 3 pruebas verdaderas.");
+                break;
         }
 
-        if (n != 10 && m != null && m.meta != null)
+        if (n != 10 && n != 18 && m != null && m.meta != null)
         {
             string meta = n == 7 ? "Llega al borde del campamento sin que te atrapen"
-                        : n == 9 ? "¡Escapa al bosque antes de que te atrapen!"
+                        : n == 9 || n == 16 ? "¡Escapa al bosque sin que te atrapen!"
+                        : n == 14 ? "¡Corre al refugio del local comunal!"
                         : "Entra al círculo de luz dorada (la meta)";
             Obj("meta", meta).Lugar(n.ToString(), m.meta).Pista("Sigue la flecha dorada hasta el anillo de luz.");
         }
@@ -558,7 +779,7 @@ public class Juego : MonoBehaviour
                 ui.Aviso("Remy te presta a Chalwa. Pulsa [C] para volar con él.", UIFabrica.Turquesa);
             }
         }
-        if (Actual == null && Nivel != 10) StartCoroutine(Completar());
+        if (Actual == null && Nivel != DatosJuego.TotalNiveles) StartCoroutine(Completar());
     }
 
     // =====================================================================
@@ -574,11 +795,11 @@ public class Juego : MonoBehaviour
                 PlayerPrefs.SetInt("ficha_" + it.id, 1);
                 Sonar(sfxFicha != null ? sfxFicha : sfxCorrecto);
                 int num = TotalFichas;
-                ui.Dialogo(it.titulo, new[] { it.texto }, UIFabrica.Oro, "FICHA DEL RÍO  " + num + "/10", null);
+                ui.Dialogo(it.titulo, new[] { it.texto }, UIFabrica.Oro, "FICHA DEL RÍO  " + num + "/" + DatosJuego.TotalNiveles, null);
                 it.Usar();
                 Evento("ficha", it.id);
                 Logro("primera_ficha");
-                if (num >= 10) Logro("todas_fichas");
+                if (num >= DatosJuego.TotalNiveles) Logro("todas_fichas");
                 break;
 
             case Interactuable.Tipo.Pista:
@@ -589,8 +810,15 @@ public class Juego : MonoBehaviour
             default:
                 string nombre = it.gameObject.name;
                 Objetivo a = Actual;
-                if (Nivel == 6 && nombre.Contains("Lucho") && a != null && a.tipo == "entrevista") { EmpezarEntrevista(); return; }
-                if (Nivel == 10 && nombre.Contains("Fiscal") && a != null && a.tipo == "audiencia") { EmpezarAudiencia(); return; }
+                if ((Nivel == 6 || Nivel == 15) && nombre.Contains("Lucho") && a != null && a.tipo == "entrevista") { EmpezarEntrevista(); return; }
+                if ((Nivel == 10 || Nivel == 18) && nombre.Contains("Fiscal") && a != null && a.tipo == "audiencia")
+                {
+                    // en la gran audiencia la fiscal habla primero
+                    string[] antes = Nivel == 18 ? new[] { "Doctora Kunya, esta es la audiencia final. Sus testigos ya están aquí.", "V:Traigo nuevas pruebas, fiscal: muestras con testigos, fotos del dron y los documentos secretos.", "Entonces preséntelas. Elija bien: solo las verdaderas cuentan." } : null;
+                    if (antes != null) ui.Dialogo("Fiscal Elena Armey", antes, ColorPersonaje(nombre), "", EmpezarAudiencia);
+                    else EmpezarAudiencia();
+                    return;
+                }
                 string[] paginas = DatosJuego.Dialogo(Nivel, nombre);
                 if (paginas == null) paginas = new[] { string.IsNullOrEmpty(it.texto) ? "..." : it.texto, DatosJuego.RespuestaValeria };
                 string quien = string.IsNullOrEmpty(it.personaje) ? it.titulo : it.personaje;
@@ -615,7 +843,7 @@ public class Juego : MonoBehaviour
     void EmpezarEntrevista()
     {
         Confianza = 30f;
-        ui.Entrevista(DatosJuego.Entrevista, final =>
+        ui.Entrevista(Nivel == 15 ? DatosJuego.Debate : DatosJuego.Entrevista, final =>
         {
             Confianza = Mathf.Clamp(final, 0, 100);
             if (Confianza >= 70f)
@@ -632,19 +860,37 @@ public class Juego : MonoBehaviour
         });
     }
 
-    // ---------- nivel 10: audiencia y final ----------
+    // ---------- nivel 10: primera audiencia · nivel 18: gran audiencia y final ----------
     void EmpezarAudiencia()
     {
-        ui.Audiencia(DatosJuego.Pruebas, correctas =>
+        if (Nivel == 10)
+        {
+            ui.Audiencia(DatosJuego.Pruebas, correctas =>
+            {
+                if (correctas >= 2)
+                {
+                    ui.Aviso("¡La fiscal abre el caso! Pero el abogado de la minera ya prepara una apelación...", UIFabrica.Oro);
+                    Evento("audiencia", "ok");
+                }
+                else
+                {
+                    Sonar(sfxIncorrecto);
+                    ui.Aviso("La fiscal no aceptó esas pruebas. Piensa cuáles son reales y vuelve a hablar con ella.", UIFabrica.Rojo);
+                }
+            });
+            return;
+        }
+        ui.Audiencia(DatosJuego.PruebasFinales, correctas =>
         {
             int fichas = TotalFichas;
-            int final = correctas >= 3 && fichas >= 7 ? 0 : correctas >= 2 ? 1 : 2;
+            int final = correctas >= 3 && fichas >= 13 ? 0 : correctas >= 2 ? 1 : 2;
             terminado = true;
             ActivarJuego(false);
-            int est = 1 + (vidasPerdidas == 0 ? 1 : 0) + (TieneFicha("ficha_10") ? 1 : 0);
-            Guardar(10, est);
+            int est = 1 + (vidasPerdidas == 0 ? 1 : 0) + (TieneFicha("ficha_" + Nivel.ToString("00")) ? 1 : 0);
+            Guardar(Nivel, est);
             if (final == 0) Logro("rio_sanado");
             Sonar(final == 0 ? sfxRioSanado : sfxNivelCompletado);
+            if (MundoVivo.I != null && valeria != null) MundoVivo.I.Celebrar(valeria.transform.position);
             Musica(musFinal);
             ui.Final(final, correctas, fichas);
         });
@@ -673,7 +919,7 @@ public class Juego : MonoBehaviour
             if (rio != null) rio.Sanar();
             foreach (ParticleSystem ps in niebla) if (ps != null) ps.Stop();
             Sonar(sfxRioSanado);
-            ui.Aviso("¡EL RÍO ESTÁ SANANDO! Ahora presenta tus pruebas a la Fiscal.", UIFabrica.Agua);
+            ui.Aviso(Nivel == 17 ? "¡EL RÍO ESTÁ SANANDO! Ahora suelta las truchitas." : "¡EL RÍO ESTÁ SANANDO! Ahora presenta tus pruebas a la Fiscal.", UIFabrica.Agua);
         }
     }
 
@@ -719,6 +965,11 @@ public class Juego : MonoBehaviour
         int est = 1 + (vidasPerdidas == 0 ? 1 : 0) + (TieneFicha("ficha_" + Nivel.ToString("00")) ? 1 : 0);
         Guardar(Nivel, est);
         if (Nivel == 7 && vidasPerdidas == 0) Logro("sin_ser_visto");
+        if (Nivel == 14 && vidasPerdidas == 0) Logro("tormenta");
+        // pruebas nuevas para la gran audiencia final
+        if (Nivel == 11) PlayerPrefs.SetInt("prueba_muestras_testigos", 1);
+        if (Nivel == 13) PlayerPrefs.SetInt("prueba_fotos_dron", 1);
+        if (Nivel == 16) PlayerPrefs.SetInt("prueba_libro_secreto", 1);
 
         // pequeña celebración: lluvia de luces, cartel y la cámara gira alrededor de Valeria
         if (valeria != null) valeria.bloqueado = true;
@@ -753,15 +1004,15 @@ public class Juego : MonoBehaviour
 
     public void SiguienteNivel()
     {
-        if (Nivel < 10) IniciarNivel(Nivel + 1);
+        if (Nivel < DatosJuego.TotalNiveles) IniciarNivel(Nivel + 1);
         else IrAlMenu();
     }
 
     void Guardar(int n, int estrellas)
     {
         if (estrellas > Estrellas(n)) PlayerPrefs.SetInt("estrellas_" + n, estrellas);
-        if (n + 1 > PlayerPrefs.GetInt("nivel_max", 1)) PlayerPrefs.SetInt("nivel_max", Mathf.Min(10, n + 1));
-        if (TotalEstrellas >= 30) Logro("perfecto");
+        if (n + 1 > PlayerPrefs.GetInt("nivel_max", 1)) PlayerPrefs.SetInt("nivel_max", Mathf.Min(DatosJuego.TotalNiveles, n + 1));
+        if (TotalEstrellas >= EstrellasMax) Logro("perfecto");
         PlayerPrefs.Save();
     }
 
@@ -800,7 +1051,10 @@ public class Juego : MonoBehaviour
             if (TiempoRestante <= 0f)
             {
                 TiempoRestante = 0f;
-                Fallar(Nivel == 3 ? "Ocín escapó con tus muestras." : "Se acabó el tiempo.");
+                Fallar(Nivel == 3 ? "Ocín escapó con tus muestras."
+                     : Nivel == 12 ? "Ocín escapó con el disco duro."
+                     : Nivel == 14 ? "La presa se rompió antes de que avisaras a todos."
+                     : "Se acabó el tiempo.");
             }
         }
     }

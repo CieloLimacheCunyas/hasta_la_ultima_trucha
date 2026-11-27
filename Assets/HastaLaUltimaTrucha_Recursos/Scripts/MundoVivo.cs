@@ -6,9 +6,14 @@
 //   • Truchas nadando en las piscigranjas.
 //   • Animales: alpacas, bandadas de pájaros, un cóndor, mariposas y luciérnagas.
 //   • Misterio: cuervos que rondan, burbujas tóxicas en el río y luces extrañas en los cerros de noche.
+//   • Se ve más 3D: brillo en las luces (bloom), colores de cine, viñeta, sombras suaves,
+//     bordes suavizados y desenfoque de fondo en el menú.
+//   • Lluvia con relámpagos (nivel 14) y truchitas que se sueltan en el río (nivel 17).
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 public class MundoVivo : MonoBehaviour
 {
@@ -86,6 +91,7 @@ public class MundoVivo : MonoBehaviour
         try { CrearBichos(); } catch (System.Exception e) { Debug.LogWarning("Bichos: " + e.Message); }
         try { CrearMisterio(); } catch (System.Exception e) { Debug.LogWarning("Misterio: " + e.Message); }
 
+        try { PostProceso(); } catch (System.Exception e) { Debug.LogWarning("Post-proceso: " + e.Message); }
         GameObject f = new GameObject("Farol_Menu");
         farolMenu = f.AddComponent<Light>();
         farolMenu.type = LightType.Point; farolMenu.range = 9f; farolMenu.intensity = 0f;
@@ -1268,6 +1274,178 @@ public class MundoVivo : MonoBehaviour
     }
 
     // =====================================================================
+    // SE VE MÁS 3D: post-proceso de cine
+    // =====================================================================
+    Volume volumen;
+    DepthOfField desenfoque;
+
+    void PostProceso()
+    {
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            UniversalAdditionalCameraData datos = cam.GetUniversalAdditionalCameraData();
+            if (datos != null)
+            {
+                datos.renderPostProcessing = true;
+                datos.antialiasing = AntialiasingMode.FastApproximateAntialiasing;   // bordes suaves
+            }
+        }
+        if (Juego.I != null && Juego.I.sol != null)
+        {
+            Juego.I.sol.shadows = LightShadows.Soft;
+            Juego.I.sol.shadowStrength = 0.85f;
+        }
+
+        GameObject g = new GameObject("PostProceso_Cine");
+        g.transform.SetParent(transform, false);
+        volumen = g.AddComponent<Volume>();
+        volumen.isGlobal = true;
+        volumen.priority = 5f;
+        VolumeProfile perfil = ScriptableObject.CreateInstance<VolumeProfile>();
+        volumen.profile = perfil;
+
+        Bloom bloom = perfil.Add<Bloom>(true);              // las luces doradas, las luciérnagas y la luna brillan de verdad
+        bloom.threshold.Override(0.9f);
+        bloom.intensity.Override(0.6f);
+        bloom.scatter.Override(0.65f);
+
+        Tonemapping tono = perfil.Add<Tonemapping>(true);
+        tono.mode.Override(TonemappingMode.Neutral);
+
+        ColorAdjustments color = perfil.Add<ColorAdjustments>(true);
+        color.postExposure.Override(0.15f);
+        color.contrast.Override(14f);
+        color.saturation.Override(14f);
+
+        Vignette vineta = perfil.Add<Vignette>(true);
+        vineta.intensity.Override(0.22f);
+        vineta.smoothness.Override(0.45f);
+
+        desenfoque = perfil.Add<DepthOfField>(true);         // en el menú, el fondo se desenfoca como en el cine
+        desenfoque.mode.Override(DepthOfFieldMode.Gaussian);
+        desenfoque.gaussianStart.Override(9f);
+        desenfoque.gaussianEnd.Override(35f);
+        desenfoque.active = false;
+    }
+
+    // =====================================================================
+    // LLUVIA CON RELÁMPAGOS (nivel 14)
+    // =====================================================================
+    bool lloviendo;
+    Mesh mallaLluvia;
+    GameObject lluviaObj;
+    Vector3[] gotas, vertLluvia;
+    float proximoRayo = 6f, rayo, solNormal = -1f;
+    const int Gotas = 700;
+
+    public void Lluvia(bool si)
+    {
+        lloviendo = si;
+        if (si && lluviaObj == null)
+        {
+            lluviaObj = new GameObject("Lluvia");
+            lluviaObj.transform.SetParent(transform, false);
+            mallaLluvia = new Mesh { name = "lluvia" };
+            mallaLluvia.MarkDynamic();
+            gotas = new Vector3[Gotas];
+            vertLluvia = new Vector3[Gotas * 4];
+            int[] tri = new int[Gotas * 6];
+            for (int i = 0; i < Gotas; i++)
+            {
+                gotas[i] = new Vector3(Random.Range(-18f, 18f), Random.Range(-4f, 16f), Random.Range(-18f, 18f));
+                int k = i * 4, t = i * 6;
+                tri[t] = k; tri[t + 1] = k + 2; tri[t + 2] = k + 1; tri[t + 3] = k + 1; tri[t + 4] = k + 2; tri[t + 5] = k + 3;
+            }
+            mallaLluvia.vertices = vertLluvia;
+            mallaLluvia.triangles = tri;
+            lluviaObj.AddComponent<MeshFilter>().sharedMesh = mallaLluvia;
+            MeshRenderer r = lluviaObj.AddComponent<MeshRenderer>();
+            r.sharedMaterial = MatTransparente(new Color(0.75f, 0.85f, 1f, 0.35f));
+            r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+        if (lluviaObj != null) lluviaObj.SetActive(si);
+        if (!si && solNormal >= 0f && Juego.I != null && Juego.I.sol != null) Juego.I.sol.intensity = solNormal;
+        solNormal = -1f;
+    }
+
+    void MoverLluvia(float dt)
+    {
+        if (!lloviendo || lluviaObj == null) return;
+        Camera c = Camera.main;
+        if (c == null) return;
+        Vector3 centro = c.transform.position;
+        Vector3 der = c.transform.right * 0.012f;
+        Vector3 caida = new Vector3(1.5f, -16f, 0.8f);
+        Vector3 largo = caida.normalized * 0.55f;
+        for (int i = 0; i < Gotas; i++)
+        {
+            Vector3 g = gotas[i] + caida * dt;
+            if (g.y < -5f) g = new Vector3(Random.Range(-18f, 18f), 15f, Random.Range(-18f, 18f));
+            gotas[i] = g;
+            Vector3 p = centro + g;
+            int k = i * 4;
+            vertLluvia[k] = p - der; vertLluvia[k + 1] = p + der;
+            vertLluvia[k + 2] = p - der - largo; vertLluvia[k + 3] = p + der - largo;
+        }
+        mallaLluvia.vertices = vertLluvia;
+        mallaLluvia.bounds = new Bounds(centro, Vector3.one * 60f);
+
+        // relámpagos: el cielo se ilumina de golpe dos veces
+        Light sol = Juego.I != null ? Juego.I.sol : null;
+        if (sol == null) return;
+        if (solNormal < 0f) solNormal = sol.intensity;
+        proximoRayo -= dt;
+        if (proximoRayo <= 0f) { rayo = 0.5f; proximoRayo = Random.Range(6f, 13f); }
+        if (rayo > 0f)
+        {
+            rayo -= dt;
+            bool destello = (rayo > 0.4f) || (rayo > 0.12f && rayo < 0.22f);
+            sol.intensity = destello ? solNormal + 2.5f : solNormal;
+        }
+        else sol.intensity = solNormal * 0.55f;   // tormenta: más oscuro
+    }
+
+    // =====================================================================
+    // TRUCHITAS QUE SE SUELTAN EN EL RÍO (nivel 17)
+    // =====================================================================
+    public void SoltarTruchas(Vector3 donde)
+    {
+        GameObject molde = BuscarMoldeTrucha();
+        Mesh cuerpo = Formas.Bulto(1, 0.05f, 2);
+        for (int i = 0; i < 6; i++)
+        {
+            GameObject g;
+            Transform cola = null;
+            if (molde != null)
+            {
+                g = Instantiate(molde); g.SetActive(true);
+                foreach (Collider c in g.GetComponentsInChildren<Collider>()) Destroy(c);
+                foreach (MonoBehaviour mb in g.GetComponentsInChildren<MonoBehaviour>()) Destroy(mb);
+                cola = BuscarHijo(g.transform, "Cola");
+                if (molde.name.Contains("Muerta")) PintarTrucha(g);
+            }
+            else
+            {
+                g = new GameObject("Truchita");
+                Pieza("Cuerpo", g.transform, cuerpo, Mat(new Color(0.56f, 0.62f, 0.5f), 0.55f), new Vector3(0f, 0.06f, 0f), new Vector3(0.1f, 0.12f, 0.38f));
+            }
+            g.name = "Truchita_Libre";
+            g.transform.SetParent(transform, true);
+            g.transform.localScale = Vector3.one * Random.Range(1f, 1.5f);
+            Pez p = new Pez
+            {
+                t = g.transform, cola = cola, centro = donde, mitad = new Vector2(3.5f, 3.5f), y = donde.y - 0.05f,
+                vel = Random.Range(0.8f, 1.6f), rumbo = Random.Range(0f, 360f), fase = Random.Range(0f, 6.28f),
+                sano = true, proximoSalto = Random.Range(1f, 8f),
+            };
+            g.transform.position = donde + new Vector3(Random.Range(-2f, 2f), -0.05f, Random.Range(-2f, 2f));
+            peces.Add(p);
+        }
+        Celebrar(donde);
+    }
+
+    // =====================================================================
     // CADA CUADRO
     // =====================================================================
     void Update()
@@ -1283,6 +1461,8 @@ public class MundoVivo : MonoBehaviour
         MoverAlpacas(t, dt);
         MoverBichos(t, dt, momento);
         MoverPortal(t);
+        MoverLluvia(dt);
+        if (desenfoque != null) desenfoque.active = Juego.I != null && Juego.I.EnMenu;
         if (ZonaSegura.JugadorEscondido && Juego.I != null && Juego.I.Jugando && GuardiaVigia.Todos.Count > 0 && Interfaz.I != null)
             Interfaz.I.Ayuda("Estás escondida: los encapuchados no te ven");
         MoverConfeti(Time.unscaledDeltaTime);

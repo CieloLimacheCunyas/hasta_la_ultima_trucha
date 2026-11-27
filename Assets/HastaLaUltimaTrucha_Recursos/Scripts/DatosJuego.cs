@@ -96,10 +96,14 @@ public class Prueba
 
 public static class DatosJuego
 {
+    public const int TotalNiveles = 18;
+
     public static readonly string[] NombresNiveles =
     {
         "", "Llegada", "La piscigranja", "El ladrón de muestras", "El río enfermo", "Bajo el agua",
-        "La voz del pueblo", "El bosque de los vigías", "El campamento", "La gran huida", "La última trucha"
+        "La voz del pueblo", "El bosque de los vigías", "El campamento", "La gran huida", "Sanar el río",
+        "La apelación", "El espía de la noche", "Ojos en el cielo", "La tormenta", "Debate en la radio",
+        "El libro secreto", "El río renace", "La última trucha"
     };
 
     /// Lo que tienes que hacer en cada nivel (sale 5 segundos al empezar).
@@ -116,6 +120,14 @@ public static class DatosJuego
         "Entra al campamento y fotografía las 3 pruebas. Esquiva la luz de los vigías y escóndete en los arbustos con flores.",
         "¡Te descubrieron! Escapa al bosque antes de que se acabe el tiempo.",
         "Sana el río paso a paso (¡cuidado con los saboteadores!) y presenta tus pruebas a la fiscal.",
+        "El abogado de la minera dice que tus muestras son falsas. Toma 3 muestras nuevas frente a testigos y esquiva a los saboteadores.",
+        "¡Ocín volvió y robó el disco duro con las pruebas! Síguelo en la oscuridad por sus huellas verdes y atrápalo.",
+        "No puedes entrar al campamento de día. Vuela con Chalwa y fotografía los bidones, la oficina y los camiones.",
+        "¡Tormenta! La presa de relaves puede romperse. Avisa a 3 familias antes de que acabe el tiempo y corre al refugio.",
+        "Escucha al pueblo y gana el debate en la radio contra las mentiras de la minera. Un espía te vigila.",
+        "Vuelve al campamento de noche y fotografía los documentos secretos. Todos los vigías están despiertos.",
+        "Sana el río otra vez y suelta truchitas en 4 lugares limpios. ¡Mira cómo vuelve la vida!",
+        "Reúne a 3 testigos del pueblo y presenta tus nuevas pruebas en la gran audiencia final.",
     };
 
     public static readonly string[] Capitulos =
@@ -123,7 +135,10 @@ public static class DatosJuego
         "", "Capítulo 1 · La Herida", "Capítulo 1 · La Herida", "Capítulo 1 · La Herida",
         "Capítulo 2 · El rastro del veneno", "Capítulo 2 · El rastro del veneno", "Capítulo 2 · El rastro del veneno",
         "Capítulo 3 · El Fantasma de la Mina", "Capítulo 3 · El Fantasma de la Mina", "Capítulo 3 · El Fantasma de la Mina",
-        "Capítulo 4 · Sanar el río"
+        "Capítulo 4 · Sanar el río",
+        "Capítulo 5 · La apelación", "Capítulo 5 · La apelación", "Capítulo 5 · La apelación",
+        "Capítulo 6 · La tormenta", "Capítulo 6 · La tormenta", "Capítulo 6 · La tormenta",
+        "Capítulo 7 · El río renace", "Capítulo 7 · El río renace"
     };
 
     // ---------- Nivel 2: el escáner ----------
@@ -164,6 +179,27 @@ public static class DatosJuego
             new RespuestaRadio("Eso le toca solo al gobierno.", -5)),
     };
 
+    // ---------- Nivel 15: debate en la radio ----------
+    public static readonly PreguntaRadio[] Debate =
+    {
+        new PreguntaRadio("El abogado de la minera dice que las muestras de la doctora son falsas. ¿Qué responde?",
+            new RespuestaRadio("Las tomamos frente a testigos de la comunidad y las analizó un laboratorio acreditado.", 25),
+            new RespuestaRadio("¡Él es un mentiroso y todos lo saben!", -10),
+            new RespuestaRadio("Bueno... puede que me haya equivocado.", -20)),
+        new PreguntaRadio("¿Qué es un relave y por qué es peligroso?",
+            new RespuestaRadio("Es barro que sobra de la mina; puede tener químicos tóxicos si no se guarda bien.", 25),
+            new RespuestaRadio("Es agua limpia que sale de la mina.", -20),
+            new RespuestaRadio("No importa lo que sea.", -10)),
+        new PreguntaRadio("Una oyente pregunta: ¿qué podemos hacer los vecinos?",
+            new RespuestaRadio("Nada, es problema de los ingenieros.", -15),
+            new RespuestaRadio("Vigilar el río juntos, avisar a la ANA y a la OEFA y no usar el agua hasta tener resultados.", 25),
+            new RespuestaRadio("Ir a romper las máquinas de la mina.", -20)),
+        new PreguntaRadio("Para terminar: ¿por qué vale la pena defender el Yuracyacu?",
+            new RespuestaRadio("Porque el agua es vida: de ella dependen las truchas, los cultivos y nuestras familias.", 25),
+            new RespuestaRadio("Para salir en la radio.", -15),
+            new RespuestaRadio("En realidad no vale la pena.", -20)),
+    };
+
     // ---------- Nivel 10: pruebas para la audiencia ----------
     public static readonly Prueba[] Pruebas =
     {
@@ -175,6 +211,17 @@ public static class DatosJuego
         new Prueba("carta", "Carta anónima", "Una carta sin firma que acusa a la radio.", false),
     };
 
+    // ---------- Nivel 18: pruebas para la gran audiencia final ----------
+    public static readonly Prueba[] PruebasFinales =
+    {
+        new Prueba("muestras_testigos", "Muestras con testigos", "3 muestras tomadas frente a la comunidad (nivel 11): el agua tenía cianuro.", true),
+        new Prueba("fotos_dron", "Fotos aéreas de Chalwa", "Bidones y camiones del campamento fotografiados desde el aire (nivel 13).", true),
+        new Prueba("libro_secreto", "Los documentos secretos", "Planos que muestran que la presa de relaves no era segura (nivel 16).", true),
+        new Prueba("video_borroso", "Video borroso", "Un video de noche donde no se ve nada claro.", false),
+        new Prueba("mensaje_redes", "Mensaje en redes", "Un comentario sin nombre que dice \"todos saben quién fue\".", false),
+        new Prueba("foto_almuerzo", "Foto del almuerzo", "Una foto del abogado almorzando, sin relación con el caso.", false),
+    };
+
     public static readonly string[] Finales =
     {
         "RÍO SANADO",
@@ -184,7 +231,7 @@ public static class DatosJuego
 
     public static readonly string[] TextosFinales =
     {
-        "La Fiscal Elena Armey acepta las pruebas. El Consorcio Villap es denunciado y el Lic. Rodrigo Juvall pierde su cargo.\n\nCon la totora y los filtros, el Yuracyacu vuelve a correr limpio. Un año después, Juanita ve la primera trucha saltar en el río.",
+        "La Fiscal Elena Armey acepta todas las pruebas y los testigos del pueblo. El Consorcio Villap es denunciado y el Lic. Rodrigo Juvall pierde su cargo.\n\nCon la totora y los filtros, el Yuracyacu vuelve a correr limpio. Un año después, Juanita ve la primera trucha saltar en el río.",
         "La Fiscal abre una investigación, pero faltan pruebas para culpar a todos. El río mejora poco a poco.\n\nLa comunidad sigue vigilando: la herida empieza a cerrar, aunque no del todo.",
         "Sin pruebas firmes, el caso se archiva. El agua sigue prohibida y nadie responde por el daño.\n\nPero Valeria no se rinde: vuelve a la cabecera del río a buscar la verdad. (Intenta conseguir mejores pruebas.)",
     };
@@ -193,11 +240,13 @@ public static class DatosJuego
     public static readonly string[,] Logros =
     {
         { "primera_ficha", "Primer hallazgo", "Recoge tu primera Ficha del río." },
-        { "todas_fichas", "Guardiana del río", "Reúne las 10 Fichas del río." },
+        { "todas_fichas", "Guardiana del río", "Reúne las 18 Fichas del río." },
         { "sin_ser_visto", "Sombra del bosque", "Termina el nivel 7 sin perder vidas." },
         { "voz_pueblo", "La voz del pueblo", "Termina la entrevista con 100 % de confianza." },
         { "rio_sanado", "Río sanado", "Consigue el mejor final." },
-        { "perfecto", "Investigadora perfecta", "Consigue las 30 estrellas." },
+        { "perfecto", "Investigadora perfecta", "Consigue las 54 estrellas." },
+        { "truchas_libres", "Vuelve la vida", "Suelta truchitas en el río (nivel 17)." },
+        { "tormenta", "Salvavidas", "Avisa a todas las familias en la tormenta sin perder vidas." },
     };
 
     // ---------- Diálogos según el nivel ----------
@@ -217,7 +266,7 @@ public static class DatosJuego
                 if (Es("Juanita")) return new[] { "¿Usted va a curar el río, doctora?", "V:Voy a intentarlo con todas mis fuerzas, Juanita.", "Mi papá dice que las truchas no van a volver... yo creo que sí.", "V:Yo también lo creo. Y tú me vas a ayudar a cuidarlas." };
                 break;
             case 2:
-                if (Es("Remy")) return new[] { "Doctora, traje el analizador de la ANA.", "V:Perfecto, Remy. ¿Cómo lo usamos?", "Acérquese al borde de un estanque, donde brilla la luz dorada, y mantenga presionada la tecla [F] hasta que se llene el círculo.", "V:Entendido. Luego leo el resultado y respondo qué encontramos.", "Exacto. Si se equivoca, perdemos tiempo... y salud. ¡Son 3 estanques!" };
+                if (Es("Remy")) return new[] { "Doctora, traje el analizador de la ANA y se lo puse a Chalwa.", "V:¡Buena idea, Remy! ¿Cómo lo usamos?", "Presione [C] para volar con Chalwa. Póngase ENCIMA de cada estanque y presione [F].", "V:Entendido. Luego leo el resultado y respondo qué encontramos.", "Son 4 estanques. El cuarto se llena con agua de manantial... ya verá por qué es importante." };
                 if (Es("Maruja")) return new[] { "Mis truchas... todas flotando, doctora.", "V:Vamos a descubrir qué pasó, Doña Maruja. Se lo prometo." };
                 break;
             case 3:
@@ -248,6 +297,42 @@ public static class DatosJuego
                 if (Es("Fiscal")) return new[] { "Doctora Kunya, primero sane el río.", "V:Lo haré: barrera, canal, filtro y totora.", "Luego venga y presente sus pruebas ante la comunidad." };
                 if (Es("Juanita")) return new[] { "¡Mire, doctora! El agua ya no huele feo.", "V:Es gracias a todos, Juanita. El río se está sanando." };
                 if (Es("Hilario")) return new[] { "Plantar totora en las orillas... ¡qué buena idea, doctora!", "V:La totora filtra el agua y protege las orillas, Don Hilario." };
+                break;
+            case 11:
+                if (Es("Remy")) return new[] { "Doctora, malas noticias: el abogado Juvall apeló.", "V:¿Con qué argumento?", "Dice que nuestras muestras están contaminadas por el laboratorio. Hay que tomarlas otra vez, frente a testigos.", "V:Entonces las tomaremos a la vista de todo el pueblo. Que nadie dude.", "Cuidado: vi a dos encapuchados rondando el río. Mire su luz amarilla y no la pise." };
+                break;
+            case 12:
+                if (Es("Remy")) return new[] { "¡Lo atrapó! Y recuperó el disco duro.", "V:Ocín dijo que alguien de la mina le pagó. Esto ya no es un accidente, Remy.", "Guardaré las copias en tres lugares distintos. No volverán a robarlas." };
+                if (Es("Teodoro")) return new[] { "Hija, a estas horas los zorros y los ladrones andan sueltos.", "V:Lo sé, Taita. Pero no dejaré que se lleven la verdad." };
+                break;
+            case 13:
+                if (Es("Remy")) return new[] { "De día los guardias no dejan pasar a nadie al campamento.", "V:Pero no pueden detener a un dron. ¡Vamos, Chalwa!" };
+                break;
+            case 14:
+                if (Es("Rosa")) return new[] { "¿Qué pasa, doctora? ¡Está lloviendo muy fuerte!", "V:Mama Rosa, la presa de relaves puede romperse. ¡Vaya al local comunal ahora!", "¡Ay, Diosito! Voy con mis nietos. ¡Gracias por avisar!" };
+                if (Es("Teodoro")) return new[] { "Hija, el cerro está sonando raro...", "V:Taita, la presa puede ceder. ¡Suba al local comunal, por favor!", "Voy, voy. Tú avisa a los demás, que eres más rápida." };
+                if (Es("Hilario")) return new[] { "¡Mis paltas! La lluvia se las va a llevar.", "V:Don Hilario, las paltas se recuperan; usted no. ¡Al local comunal, ya!", "Tiene razón, doctora. ¡Vamos!" };
+                if (Es("Juanita")) return new[] { "¡Doctora, tengo miedo de los truenos!", "V:Tranquila, Juanita. Corre con tu familia al local comunal. Yo voy enseguida." };
+                break;
+            case 15:
+                if (Es("Hilario")) return new[] { "Doctora, en la radio dicen que usted inventó todo.", "V:Por eso voy a debatir, Don Hilario. La verdad se defiende con pruebas.", "Entonces explíqueles bien qué es un relave. Nadie lo entiende." };
+                if (Es("Juanita")) return new[] { "Doctora, en el colegio hicimos un mural del río.", "V:¡Qué lindo, Juanita! ¿Qué dibujaron?", "Truchas saltando y el agua limpia. Así lo queremos.", "V:Así lo vamos a tener. Te lo prometo." };
+                if (Es("Lucho")) return new[] { "Primero converse con Don Hilario y con Juanita, doctora.", "V:De acuerdo, Lucho. Quiero saber qué piensa el pueblo.", "Cuando esté lista, empieza el debate." };
+                if (Es("Juvall")) return new[] { "Sus muestras no valen nada, doctora.", "V:Las tomamos frente a testigos, licenciado. Nos vemos en la radio." };
+                break;
+            case 16:
+                if (Es("Marco")) return new[] { "Doctora, en la oficina guardan unos planos de la presa.", "V:Si prueban que sabían que no era segura, ganamos el caso.", "Todos los vigías están despiertos. Escóndase en los arbustos con flores." };
+                break;
+            case 17:
+                if (Es("Remy")) return new[] { "Traje truchitas del criadero, doctora. Están sanas.", "V:Primero sanemos el río otra vez. Luego las soltamos en el agua limpia.", "Barrera, canal, filtro y totora. ¡Ya sabe el orden!" };
+                if (Es("Juanita")) return new[] { "¿Ya puedo ver a las truchitas, doctora?", "V:Muy pronto, Juanita. Cuando el agua esté limpia, las soltamos juntas." };
+                break;
+            case 18:
+                if (Es("Rosa")) return new[] { "Doctora, yo voy a contar lo que vi esa noche: la niebla verde bajando del cerro.", "V:Gracias, Mama Rosa. Su voz es muy importante." };
+                if (Es("Teodoro")) return new[] { "Hija, llevo 70 años mirando este río. Nunca lo vi tan herido.", "V:Taita, cuénteselo a la fiscal. Usted es la memoria del Yuracyacu.", "Lo haré. Por mis nietos." };
+                if (Es("Juanita")) return new[] { "¡Yo también quiero hablar en la audiencia!", "V:Cuéntales lo de tu mural, Juanita. Los niños también defienden el río." };
+                if (Es("Hilario")) return new[] { "Mis paltas ya se riegan con agua limpia, doctora.", "V:Cuénteselo a la fiscal, Don Hilario. Eso también es una prueba." };
+                if (Es("Fiscal")) return new[] { "Doctora Kunya, la audiencia final empieza pronto.", "V:Estoy reuniendo a mis testigos, fiscal.", "Tráigalos y luego venga con sus pruebas." };
                 break;
         }
         return null;

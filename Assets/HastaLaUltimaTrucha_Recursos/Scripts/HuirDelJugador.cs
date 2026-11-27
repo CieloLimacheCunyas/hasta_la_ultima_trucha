@@ -94,7 +94,8 @@ public class HuirDelJugador : Caminante
         {
             Atrapado = true;
             icono.text = "";
-            Decir("¡Ya, ya! Me pagaron para robarlas...\n¡Pregunta en la mina!", 6f);
+            if (Juego.I != null && Juego.I.Nivel == 12) Decir("¡Toma tu disco duro!\nEl abogado Juvall me mandó...", 6f);
+            else Decir("¡Ya, ya! Me pagaron para robarlas...\n¡Pregunta en la mina!", 6f);
             if (valeria != null) valeria.Mostrar(mensajeAtrapado, 4f);
             Juego.Evento("atrapar", "ocin");
             if (sonidoAtrapado != null) AudioSource.PlayClipAtPoint(sonidoAtrapado, transform.position);
@@ -180,7 +181,7 @@ public class HuirDelJugador : Caminante
     /// Mensajes en pantalla para saber qué hacer en todo momento.
     void Indicaciones()
     {
-        if (Juego.I == null || !Juego.I.Jugando || Juego.I.Nivel != 3 || Interfaz.I == null || valeria == null) return;
+        if (Juego.I == null || !Juego.I.Jugando || (Juego.I.Nivel != 3 && Juego.I.Nivel != 12) || Interfaz.I == null || valeria == null) return;
         float d = DistanciaAlJugador();
         if (cansado > 0f) Interfaz.I.Ayuda("¡Ocín está cansado! ¡Corre con [Shift] y atrápalo!");
         else if (d < distanciaAlarma) Interfaz.I.Ayuda("¡Te vio! Mantén [Shift] para correr detrás de él");
@@ -201,7 +202,7 @@ public class HuirDelJugador : Caminante
             float k = Mathf.Clamp01(vidaHuellas[i] / 3f);
             huellas[i].localScale = new Vector3(0.16f, 0.02f, 0.3f) * Mathf.Lerp(0.3f, 1f, k);
         }
-        bool activo = Juego.I != null && Juego.I.Jugando && Juego.I.Nivel == 3 && !Atrapado;
+        bool activo = Juego.I != null && Juego.I.Jugando && (Juego.I.Nivel == 3 || Juego.I.Nivel == 12) && !Atrapado;
         if (!activo) return;
         Vector3 p = transform.position;
         if ((p - ultimaHuella).sqrMagnitude < 0.8f * 0.8f) return;

@@ -159,6 +159,12 @@ public class HerramientaValeria : MonoBehaviour
             case PuntoHerramienta.Tipo.Muestra:
                 j.Sonar(j.sfxMuestra);
                 p.Completar();
+                if (p.id.StartsWith("soltar_"))
+                {
+                    // nivel 17: las truchitas vuelven al río
+                    if (MundoVivo.I != null) MundoVivo.I.SoltarTruchas(p.transform.position);
+                    j.Logro("truchas_libres");
+                }
                 Juego.Evento("muestra", p.id);
                 break;
 
