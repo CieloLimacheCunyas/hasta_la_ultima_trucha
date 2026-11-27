@@ -31,7 +31,9 @@ public class PuntoHerramienta : MonoBehaviour
         if (tipo == Tipo.Escanear && marcador != null)
         {
             marcador.transform.position = transform.position + Vector3.up * 3.2f;
-            marcador.transform.localScale *= 1.8f;
+            marcador.transform.localScale = Vector3.one * 1.8f;
+            // que el dron pueda pasar a través de la luz
+            foreach (Collider c in marcador.GetComponentsInChildren<Collider>()) c.enabled = false;
         }
     }
 

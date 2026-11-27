@@ -59,6 +59,9 @@ public class MundoVivo : MonoBehaviour
         Random.State antes = Random.state;
         Random.InitState(1234);            // el valle se ve igual cada vez que juegas
 
+        // las truchas de las piscigranjas están vivas (enfermas, pero vivas)
+        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (t != null && t.name == "Trucha_Muerta") t.gameObject.SetActive(false);
         BuscarAnclas();
         MarcarAgua();
         BuscarCapaCamino();
@@ -72,6 +75,8 @@ public class MundoVivo : MonoBehaviour
         try { CrearPeces(); } catch (System.Exception e) { Debug.LogWarning("Peces: " + e.Message); }
         try { CrearAves(); } catch (System.Exception e) { Debug.LogWarning("Aves: " + e.Message); }
         try { CrearAlpacas(); } catch (System.Exception e) { Debug.LogWarning("Alpacas: " + e.Message); }
+        try { CrearOvejas(); } catch (System.Exception e) { Debug.LogWarning("Ovejas: " + e.Message); }
+        try { CrearGallinas(); } catch (System.Exception e) { Debug.LogWarning("Gallinas: " + e.Message); }
         try { CrearBichos(); } catch (System.Exception e) { Debug.LogWarning("Bichos: " + e.Message); }
         try { CrearMisterio(); } catch (System.Exception e) { Debug.LogWarning("Misterio: " + e.Message); }
 
@@ -512,7 +517,7 @@ public class MundoVivo : MonoBehaviour
     // =====================================================================
     class Pez
     {
-        public Transform t, cola; public Vector3 centro; public Vector2 mitad; public float y, vel, rumbo, giro, fase, cambio, salto = -1f, proximoSalto;
+        public Transform t, cola; public Vector3 centro; public Vector2 mitad; public float y, vel, rumbo, giro, fase, cambio, salto = -1f, proximoSalto; public bool sano = true;
     }
 
     void CrearPeces()
@@ -525,6 +530,7 @@ public class MundoVivo : MonoBehaviour
         {
             if (r.gameObject.name != "Agua_Estanque") continue;
             Bounds b = r.bounds;
+            bool sano = r.transform.parent != null && r.transform.parent.name == "Estanque_4";
             int n = Random.Range(10, 15);
             for (int i = 0; i < n; i++)
             {
@@ -537,6 +543,7 @@ public class MundoVivo : MonoBehaviour
                     foreach (Collider c in g.GetComponentsInChildren<Collider>()) Destroy(c);
                     foreach (MonoBehaviour mb in g.GetComponentsInChildren<MonoBehaviour>()) Destroy(mb);
                     cola = BuscarHijo(g.transform, "Cola");
+                    if (molde.name.Contains("Muerta")) PintarTrucha(g);
                 }
                 else
                 {
@@ -553,8 +560,9 @@ public class MundoVivo : MonoBehaviour
                     t = g.transform, cola = cola, centro = b.center,
                     mitad = new Vector2(b.extents.x * 0.8f, b.extents.z * 0.8f),
                     y = b.max.y - Random.Range(0.02f, 0.1f), proximoSalto = Random.Range(3f, 25f),
-                    vel = Random.Range(0.6f, 1.4f), rumbo = Random.Range(0f, 360f), fase = Random.Range(0f, 6.28f),
+                    vel = Random.Range(0.6f, 1.4f), rumbo = Random.Range(0f, 360f), fase = Random.Range(0f, 6.28f), sano = sano,
                 };
+                if (!sano) p.proximoSalto = 9e9f;   // las enfermas no saltan
                 g.transform.position = new Vector3(b.center.x + Random.Range(-p.mitad.x, p.mitad.x), p.y, b.center.z + Random.Range(-p.mitad.y, p.mitad.y));
                 peces.Add(p);
             }
@@ -564,9 +572,30 @@ public class MundoVivo : MonoBehaviour
     GameObject BuscarMoldeTrucha()
     {
         foreach (NadarTrucha n in FindObjectsByType<NadarTrucha>(FindObjectsInactive.Include, FindObjectsSortMode.None)) return n.gameObject;
+        GameObject muerta = null;
         foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (t.name.ToLower().Contains("trucha") && t.Find("Cuerpo") != null) return t.gameObject;
-        return null;
+            if (t.name.ToLower().Contains("trucha") && t.Find("Cuerpo") != null)
+            {
+                if (!t.name.Contains("Muerta")) return t.gameObject;
+                if (muerta == null) muerta = t.gameObject;
+            }
+        return muerta;
+    }
+
+    /// Colores de trucha arcoíris (por si el molde era una trucha gris).
+    void PintarTrucha(GameObject g)
+    {
+        foreach (Renderer r in g.GetComponentsInChildren<Renderer>(true))
+        {
+            string n = r.gameObject.name;
+            Color c = n.EndsWith("_04") || n.EndsWith("_05") ? new Color(0.05f, 0.05f, 0.06f)
+                    : n.EndsWith("_01") ? new Color(0.62f, 0.64f, 0.55f)
+                    : n.EndsWith("_03") || n.EndsWith("_02") ? new Color(0.45f, 0.5f, 0.38f)
+                    : new Color(0.56f, 0.62f, 0.5f);
+            r.sharedMaterial = Mat(c, 0.55f);
+        }
+        // la franja rosada típica de la trucha arcoíris
+        Pieza("Franja", g.transform, Formas.Bulto(1, 0f, 2), Mat(new Color(0.92f, 0.5f, 0.55f), 0.5f), new Vector3(0f, 0.065f, 0.01f), new Vector3(0.108f, 0.035f, 0.3f));
     }
 
     static Transform BuscarHijo(Transform t, string nombre)
@@ -584,7 +613,7 @@ public class MundoVivo : MonoBehaviour
             Vector3 pos = p.t.position;
             // gira suave al azar y da la vuelta antes de llegar a la pared
             p.cambio -= dt;
-            if (p.cambio < 0f) { p.giro = Random.Range(-60f, 60f); p.cambio = Random.Range(1f, 3.5f); p.vel = Random.Range(0.5f, 1.5f); }
+            if (p.cambio < 0f) { p.giro = Random.Range(-60f, 60f); p.cambio = Random.Range(1f, 3.5f); p.vel = p.sano ? Random.Range(0.7f, 1.6f) : Random.Range(0.15f, 0.45f); }
             Vector3 alCentro = p.centro - pos; alCentro.y = 0f;
             bool cercaPared = Mathf.Abs(pos.x - p.centro.x) > p.mitad.x * 0.85f || Mathf.Abs(pos.z - p.centro.z) > p.mitad.y * 0.85f;
             if (cercaPared)
@@ -599,7 +628,7 @@ public class MundoVivo : MonoBehaviour
             // de vez en cuando una trucha salta fuera del agua
             float cabeceo = 0f;
             p.proximoSalto -= dt;
-            if (p.salto < 0f && p.proximoSalto < 0f) { p.salto = 0f; p.proximoSalto = Random.Range(8f, 30f); }
+            if (p.salto < 0f && p.proximoSalto < 0f) { p.salto = 0f; p.proximoSalto = Random.Range(6f, 20f); }
             float alto = 0f;
             if (p.salto >= 0f)
             {
@@ -712,6 +741,8 @@ public class MundoVivo : MonoBehaviour
     class Alpaca
     {
         public Transform t, cuello, patas0, patas1, patas2, patas3; public Vector3 casa, destino; public float espera, fase, vel;
+        public int especie;          // 0 alpaca, 1 oveja, 2 gallina
+        public float radio = 9f;
     }
 
     void CrearAlpacas()
@@ -720,7 +751,7 @@ public class MundoVivo : MonoBehaviour
                           new Color(0.22f, 0.18f, 0.16f), new Color(0.7f, 0.68f, 0.66f) };
         Mesh bulto = Formas.Bulto(1, 0.12f, 8);
         Mesh caja = Formas.Caja();
-        int manadas = 4;
+        int manadas = 7;
         for (int m = 0; m < manadas; m++)
         {
             Vector3 casa = Vector3.zero; bool ok = false;
@@ -775,6 +806,106 @@ public class MundoVivo : MonoBehaviour
         }
     }
 
+    Vector3 LugarParaManada(float cerca, float rMin, float rMax, float radio)
+    {
+        for (int k = 0; k < 40; k++)
+        {
+            Vector2 q = PuntoAlAzar(cerca, rMin, rMax);
+            if (PuntoLibre(q.x, q.y, radio, 18f, out Vector3 p)) return p;
+        }
+        return new Vector3(float.NaN, 0f, 0f);
+    }
+
+    Transform[] Patas(Transform padre, Mesh caja, Material m, Vector3[] donde, float largo, float grueso)
+    {
+        Transform[] patas = new Transform[donde.Length];
+        for (int p = 0; p < donde.Length; p++)
+        {
+            Transform pt = new GameObject("Pata" + p).transform; pt.SetParent(padre, false); pt.localPosition = donde[p];
+            Pieza("Pata", pt, caja, m, new Vector3(0f, -largo * 0.5f, 0f), new Vector3(grueso, largo, grueso));
+            patas[p] = pt;
+        }
+        return patas;
+    }
+
+    void Soltar(GameObject g, Transform cuello, Transform[] patas, Vector3 casa, int especie, float radio, float vel, float dispersion)
+    {
+        Vector3 pos = casa + new Vector3(Random.Range(-dispersion, dispersion), 0f, Random.Range(-dispersion, dispersion));
+        pos.y = Altura(pos.x, pos.z);
+        g.transform.position = pos;
+        g.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+        alpacas.Add(new Alpaca
+        {
+            t = g.transform, cuello = cuello, patas0 = patas[0], patas1 = patas[1],
+            patas2 = patas.Length > 2 ? patas[2] : null, patas3 = patas.Length > 3 ? patas[3] : null,
+            casa = casa, destino = pos, espera = Random.Range(0f, 5f), fase = Random.Range(0f, 6.28f), vel = vel,
+            especie = especie, radio = radio,
+        });
+    }
+
+    void CrearOvejas()
+    {
+        Mesh lana = Formas.Bulto(2, 0.18f, 21), bulto = Formas.Bulto(1, 0.08f, 8), caja = Formas.Caja();
+        Material blanca = Mat(new Color(0.95f, 0.94f, 0.9f), 0.02f), gris = Mat(new Color(0.75f, 0.73f, 0.7f), 0.02f);
+        Material cara = Mat(new Color(0.12f, 0.1f, 0.1f), 0.2f), ojo = Mat(new Color(0.95f, 0.9f, 0.7f), 0.5f);
+        for (int m = 0; m < 4; m++)
+        {
+            Vector3 casa = LugarParaManada(0.7f, 20f, 50f, 3f);
+            if (float.IsNaN(casa.x)) continue;
+            int n = Random.Range(3, 6);
+            for (int i = 0; i < n; i++)
+            {
+                GameObject g = new GameObject("Oveja"); g.transform.SetParent(transform, false);
+                Pieza("Lana", g.transform, lana, Random.value < 0.8f ? blanca : gris, new Vector3(0f, 0.62f, 0f), new Vector3(0.62f, 0.55f, 0.85f), true);
+                Transform cuello = new GameObject("Cuello").transform; cuello.SetParent(g.transform, false); cuello.localPosition = new Vector3(0f, 0.7f, 0.38f);
+                Pieza("Cabeza", cuello, bulto, cara, new Vector3(0f, 0.02f, 0.14f), new Vector3(0.2f, 0.22f, 0.3f));
+                Pieza("Copete", cuello, lana, blanca, new Vector3(0f, 0.13f, 0.08f), new Vector3(0.2f, 0.12f, 0.18f));
+                Pieza("OrejaI", cuello, bulto, cara, new Vector3(-0.13f, 0.06f, 0.08f), new Vector3(0.14f, 0.05f, 0.07f));
+                Pieza("OrejaD", cuello, bulto, cara, new Vector3(0.13f, 0.06f, 0.08f), new Vector3(0.14f, 0.05f, 0.07f));
+                Pieza("OjoI", cuello, bulto, ojo, new Vector3(-0.08f, 0.06f, 0.22f), Vector3.one * 0.04f);
+                Pieza("OjoD", cuello, bulto, ojo, new Vector3(0.08f, 0.06f, 0.22f), Vector3.one * 0.04f);
+                Transform[] patas = Patas(g.transform, caja, cara,
+                    new[] { new Vector3(-0.15f, 0.4f, 0.25f), new Vector3(0.15f, 0.4f, 0.25f), new Vector3(-0.15f, 0.4f, -0.25f), new Vector3(0.15f, 0.4f, -0.25f) }, 0.4f, 0.08f);
+                g.transform.localScale = Vector3.one * Random.Range(0.85f, 1.1f);
+                Soltar(g, cuello, patas, casa, 1, 10f, Random.Range(0.6f, 0.9f), 4f);
+            }
+        }
+    }
+
+    void CrearGallinas()
+    {
+        Mesh bulto = Formas.Bulto(1, 0.06f, 6), caja = Formas.Caja();
+        Material[] plumas = { Mat(new Color(0.95f, 0.93f, 0.88f), 0.1f), Mat(new Color(0.62f, 0.35f, 0.18f), 0.1f), Mat(new Color(0.2f, 0.18f, 0.18f), 0.2f) };
+        Material cresta = Mat(new Color(0.9f, 0.15f, 0.12f), 0.3f), pico = Mat(new Color(1f, 0.72f, 0.15f), 0.3f), negro = Mat(new Color(0.05f, 0.05f, 0.05f), 0.5f);
+        foreach (Transform casaT in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (!casaT.name.StartsWith("Casa_")) continue;
+            Vector3 casa = Vector3.zero; bool ok = false;
+            for (int k = 0; k < 25 && !ok; k++)
+            {
+                Vector2 d = Random.insideUnitCircle.normalized * Random.Range(5f, 10f);
+                ok = PuntoLibre(casaT.position.x + d.x, casaT.position.z + d.y, 1f, 20f, out casa);
+            }
+            if (!ok) continue;
+            int n = Random.Range(3, 6);
+            for (int i = 0; i < n; i++)
+            {
+                Material pl = plumas[Random.Range(0, plumas.Length)];
+                GameObject g = new GameObject("Gallina"); g.transform.SetParent(transform, false);
+                Pieza("Cuerpo", g.transform, bulto, pl, new Vector3(0f, 0.25f, 0f), new Vector3(0.24f, 0.24f, 0.32f), true);
+                Pieza("Cola", g.transform, bulto, pl, new Vector3(0f, 0.34f, -0.15f), new Vector3(0.1f, 0.2f, 0.1f));
+                Transform cuello = new GameObject("Cuello").transform; cuello.SetParent(g.transform, false); cuello.localPosition = new Vector3(0f, 0.32f, 0.1f);
+                Pieza("Cabeza", cuello, bulto, pl, new Vector3(0f, 0.1f, 0.06f), Vector3.one * 0.13f);
+                Pieza("Cresta", cuello, bulto, cresta, new Vector3(0f, 0.18f, 0.06f), new Vector3(0.03f, 0.07f, 0.08f));
+                Pieza("Pico", cuello, bulto, pico, new Vector3(0f, 0.09f, 0.14f), new Vector3(0.04f, 0.035f, 0.07f));
+                Pieza("OjoI", cuello, bulto, negro, new Vector3(-0.055f, 0.12f, 0.09f), Vector3.one * 0.025f);
+                Pieza("OjoD", cuello, bulto, negro, new Vector3(0.055f, 0.12f, 0.09f), Vector3.one * 0.025f);
+                Transform[] patas = Patas(g.transform, caja, pico, new[] { new Vector3(-0.05f, 0.15f, 0f), new Vector3(0.05f, 0.15f, 0f) }, 0.15f, 0.025f);
+                Soltar(g, cuello, patas, casa, 2, 4f, Random.Range(0.8f, 1.3f), 2f);
+            }
+        }
+    }
+
     void MoverAlpacas(float t, float dt)
     {
         Vector3 val = JugadorValeria.Instancia != null ? JugadorValeria.Instancia.transform.position : new Vector3(9e5f, 0f, 9e5f);
@@ -796,7 +927,7 @@ public class MundoVivo : MonoBehaviour
                     Vector3 n = pos + dir * a.vel * dt;
                     if (!HayAgua(n.x, n.z) && Pendiente(n.x, n.z) < 28f) pos = n; else { a.destino = pos; a.espera = 1f; }
                     a.t.rotation = Quaternion.Slerp(a.t.rotation, Quaternion.LookRotation(dir), dt * 3f);
-                    paso = Mathf.Sin(t * 7f * a.vel + a.fase);
+                    paso = Mathf.Sin(t * (a.especie == 2 ? 16f : 7f) * a.vel + a.fase);
                 }
             }
             else
@@ -804,21 +935,25 @@ public class MundoVivo : MonoBehaviour
                 a.espera -= dt;
                 if (a.espera <= 0f && hacia.magnitude <= 0.4f)
                 {
-                    Vector2 r = Random.insideUnitCircle * 9f;
+                    Vector2 r = Random.insideUnitCircle * a.radio;
                     a.destino = a.casa + new Vector3(r.x, 0f, r.y);
                     a.espera = Random.Range(3f, 9f) * (Random.value < 0.5f ? 1f : 0f);
                 }
             }
             pos.y = Altura(pos.x, pos.z);
             a.t.position = pos;
-            a.patas0.localRotation = Quaternion.Euler(paso * 25f, 0f, 0f);
-            a.patas3.localRotation = Quaternion.Euler(paso * 25f, 0f, 0f);
-            a.patas1.localRotation = Quaternion.Euler(-paso * 25f, 0f, 0f);
-            a.patas2.localRotation = Quaternion.Euler(-paso * 25f, 0f, 0f);
+            if (a.patas0 != null) a.patas0.localRotation = Quaternion.Euler(paso * 25f, 0f, 0f);
+            if (a.patas3 != null) a.patas3.localRotation = Quaternion.Euler(paso * 25f, 0f, 0f);
+            if (a.patas1 != null) a.patas1.localRotation = Quaternion.Euler(-paso * 25f, 0f, 0f);
+            if (a.patas2 != null) a.patas2.localRotation = Quaternion.Euler(-paso * 25f, 0f, 0f);
             // pasta con la cabeza abajo cuando está quieta; mira a Valeria si se acerca
             bool curiosa = (val - pos).sqrMagnitude < 36f;
-            float cabeza = camina ? 0f : curiosa ? -10f : 55f + Mathf.Sin(t * 1.5f + a.fase) * 8f;
-            a.cuello.localRotation = Quaternion.Slerp(a.cuello.localRotation, Quaternion.Euler(cabeza, 0f, 0f), dt * 2f);
+            float cabeza;
+            if (a.especie == 2)   // la gallina picotea rapidito
+                cabeza = camina ? 0f : Mathf.Max(0f, Mathf.Sin(t * 9f + a.fase)) * 60f;
+            else
+                cabeza = camina ? 0f : curiosa ? -10f : (a.especie == 1 ? 35f : 55f) + Mathf.Sin(t * 1.5f + a.fase) * 8f;
+            a.cuello.localRotation = Quaternion.Slerp(a.cuello.localRotation, Quaternion.Euler(cabeza, 0f, 0f), dt * (a.especie == 2 ? 14f : 2f));
         }
     }
 

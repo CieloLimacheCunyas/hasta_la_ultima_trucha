@@ -98,6 +98,7 @@ public class Juego : MonoBehaviour
             ocin = zonas.GetComponentInChildren<HuirDelJugador>(true);
             dron = zonas.GetComponentInChildren<DronChalwa>(true);
             kamil = zonas.GetComponentInChildren<SeguirJugador>(true);
+            CrearEscanerCuartoEstanque();
             puntos = zonas.GetComponentsInChildren<PuntoHerramienta>(true);
             interactuables = zonas.GetComponentsInChildren<Interactuable>(true);
             remy = Buscar("Remy");
@@ -190,6 +191,11 @@ public class Juego : MonoBehaviour
         AplicarMomento(m != null ? m.momento : MarcadorNivel.Momento.Dia);
         PrepararMundo(n);
         CrearObjetivos(n, m);
+        if (PlayerPrefs.GetInt("explico_monedas", 0) == 0)
+        {
+            PlayerPrefs.SetInt("explico_monedas", 1);
+            ui.Aviso("Extra: cada nivel esconde una moneda dorada. ¡Búscala!", UIFabrica.Oro);
+        }
 
         // Valeria al inicio del nivel
         if (valeria != null && m != null && m.inicio != null)
@@ -301,6 +307,31 @@ public class Juego : MonoBehaviour
         return null;
     }
 
+    /// La piscigranja tiene 4 estanques: si el cuarto no tiene escáner, se lo pone (copiando al primero).
+    void CrearEscanerCuartoEstanque()
+    {
+        PuntoHerramienta uno = null;
+        foreach (PuntoHerramienta p in zonas.GetComponentsInChildren<PuntoHerramienta>(true))
+        {
+            if (p.id == "Estanque_4") return;
+            if (p.id == "Estanque_1") uno = p;
+        }
+        Transform est = Buscar("Estanque_4");
+        if (est == null || uno == null) return;
+        Transform agua = est.Find("Agua_Estanque");
+        GameObject donde = agua != null ? agua.gameObject : est.gameObject;
+        PuntoHerramienta n = donde.AddComponent<PuntoHerramienta>();
+        n.tipo = PuntoHerramienta.Tipo.Escanear; n.id = "Estanque_4"; n.nivel = 2; n.numero = 3;
+        n.accion = "escanear el estanque 4"; n.radio = uno.radio; n.duracion = uno.duracion;
+        if (uno.marcador != null)
+        {
+            GameObject m = Instantiate(uno.marcador, uno.marcador.transform.parent);
+            m.name = "Marcador_Escaner_4";
+            m.transform.position = donde.transform.position + Vector3.up * 0.6f;
+            n.marcador = m;
+        }
+    }
+
     Objetivo Obj(string tipo, string texto, int necesarios = 1, bool opcional = false)
     {
         Objetivo o = new Objetivo(tipo, texto, necesarios, opcional);
@@ -313,46 +344,58 @@ public class Juego : MonoBehaviour
         switch (n)
         {
             case 1:
-                Obj("hablar", "Habla con Mama Rosa en el pueblo").Lugar("Rosa", Buscar("Rosa"));
-                Obj("hablar", "Visita a Taita Teodoro en su casa").Lugar("Teodoro", Buscar("Teodoro"));
-                Obj("pista", "Examina el mapa de caminos antiguos").Lugar("pista_mapa_caminos", Pista("pista_mapa_caminos"));
+                Obj("hablar", "Habla con Mama Rosa en el pueblo").Lugar("Rosa", Buscar("Rosa"))
+                    .Pista("Sigue la flecha dorada. Cuando estés cerca, pulsa [E].");
+                Obj("hablar", "Visita a Taita Teodoro en su casa").Lugar("Teodoro", Buscar("Teodoro"))
+                    .Pista("Entra a su casa y pulsa [E] junto a él.");
+                Obj("pista", "Examina el mapa de caminos antiguos").Lugar("pista_mapa_caminos", Pista("pista_mapa_caminos"))
+                    .Pista("Busca el objeto que brilla y pulsa [E].");
                 break;
             case 2:
-                Obj("hablar", "Habla con el Ing. Remy en la piscigranja").Lugar("Remy", Buscar("Remy"));
-                Obj("escanear", "Escanea los 3 estanques  [F]", 3)
-                    .Lugar("Estanque_1", Punto("Estanque_1")).Lugar("Estanque_2", Punto("Estanque_2")).Lugar("Estanque_3", Punto("Estanque_3"));
+                Obj("hablar", "Habla con el Ing. Remy en la piscigranja").Lugar("Remy", Buscar("Remy"))
+                    .Pista("Está junto a los estanques. Acércate y pulsa [E].");
+                Obj("escanear", "Escanea los 4 estanques con Chalwa", 4)
+                    .Lugar("Estanque_1", Punto("Estanque_1")).Lugar("Estanque_2", Punto("Estanque_2"))
+                    .Lugar("Estanque_3", Punto("Estanque_3")).Lugar("Estanque_4", Punto("Estanque_4"))
+                    .Pista("Pulsa [C] para volar con Chalwa. Ponte ENCIMA de cada estanque y pulsa [F].");
                 break;
             case 3:
-                Obj("atrapar", "¡Atrapa a Ocín, el ladrón de muestras!  [Shift]").Lugar("ocin", ocin != null ? ocin.transform : null);
+                Obj("atrapar", "¡Atrapa a Ocín, el ladrón de muestras!").Lugar("ocin", ocin != null ? ocin.transform : null)
+                    .Pista("Corre con [Shift] y alcánzalo antes de que acabe el tiempo.");
                 TiempoRestante = 150f / Mathf.Max(0.8f, Dificultad);
                 break;
             case 4:
-                Obj("hablar", "Habla con el Ing. Remy").Lugar("Remy", Buscar("Remy"));
-                Obj("muestra", "Toma 3 muestras del río  [F]", 3)
+                Obj("hablar", "Habla con el Ing. Remy").Lugar("Remy", Buscar("Remy")).Pista("Acércate y pulsa [E].");
+                Obj("muestra", "Toma 3 muestras del río", 3).Pista("Párate en cada luz dorada del río y mantén [F].")
                     .Lugar("muestra_1", Punto("muestra_1")).Lugar("muestra_2", Punto("muestra_2")).Lugar("muestra_3", Punto("muestra_3"));
                 break;
             case 5:
-                Obj("dron", "Acércate a Chalwa y toma el control  [C]").Lugar("on", dron != null ? dron.transform : null);
-                Obj("foto", "Con el dron, fotografía la tubería oculta  [F]").Lugar("tuberia_dron", Punto("tuberia_dron"));
+                Obj("dron", "Toma el control de Chalwa, el dron").Lugar("on", dron != null ? dron.transform : null)
+                    .Pista("Acércate al dron y pulsa [C].");
+                Obj("foto", "Fotografía la tubería oculta con el dron").Lugar("tuberia_dron", Punto("tuberia_dron"))
+                    .Pista("Vuela hasta la luz dorada y mantén [F]. Espacio sube, Q baja.");
                 break;
             case 6:
-                Obj("hablar", "Escucha a Doña Maruja y a Don Hilario", 2).Lugar("Maruja", Buscar("Maruja")).Lugar("Hilario", Buscar("Hilario"));
-                Obj("entrevista", "Responde la entrevista de Radio Pariahuanca").Lugar("ok", Buscar("Lucho"));
+                Obj("hablar", "Escucha a Doña Maruja y a Don Hilario", 2).Lugar("Maruja", Buscar("Maruja")).Lugar("Hilario", Buscar("Hilario"))
+                    .Pista("Acércate a cada uno y pulsa [E].");
+                Obj("entrevista", "Responde la entrevista de Radio Pariahuanca").Lugar("ok", Buscar("Lucho"))
+                    .Pista("Habla con Lucho [E] y elige respuestas honestas.");
                 break;
             case 7:
-                Obj("hablar", "Encuentra a Marco Inko en el bosque").Lugar("Marco", Buscar("Marco"));
+                Obj("hablar", "Encuentra a Marco Inko en el bosque").Lugar("Marco", Buscar("Marco"))
+                    .Pista("Si un encapuchado muestra \"?\", aléjate o escóndete.");
                 break;
             case 8:
-                Obj("foto", "Fotografía las 3 pruebas  [F]", 3)
+                Obj("foto", "Fotografía las 3 pruebas", 3).Pista("Busca las luces doradas y mantén [F].")
                     .Lugar("pista_bidones", Punto("pista_bidones")).Lugar("pista_tuberia", Punto("pista_tuberia")).Lugar("pista_libro_cuentas", Punto("pista_libro_cuentas"));
                 break;
             case 9:
                 TiempoRestante = 120f / Mathf.Max(0.8f, Dificultad);
                 break;
             case 10:
-                Obj("sanar", "Sana el río: barrera, canal, filtro y totora  [F]", 4)
+                Obj("sanar", "Sana el río: barrera, canal, filtro y totora", 4).Pista("Ve a cada luz dorada en orden y mantén [F].")
                     .Lugar("sanar_1", Punto("sanar_1")).Lugar("sanar_2", Punto("sanar_2")).Lugar("sanar_3", Punto("sanar_3")).Lugar("sanar_4", Punto("sanar_4"));
-                Obj("audiencia", "Presenta tus pruebas a la Fiscal Elena Armey").Lugar("ok", Buscar("Fiscal"));
+                Obj("audiencia", "Presenta tus pruebas a la Fiscal Elena Armey").Lugar("ok", Buscar("Fiscal")).Pista("Acércate a la fiscal y pulsa [E].");
                 break;
         }
 
@@ -361,12 +404,12 @@ public class Juego : MonoBehaviour
             string meta = n == 7 ? "Llega al borde del campamento sin que te atrapen"
                         : n == 9 ? "¡Escapa al bosque antes de que te atrapen!"
                         : "Ve a la meta brillante";
-            Obj("meta", meta).Lugar(n.ToString(), m.meta);
+            Obj("meta", meta).Lugar(n.ToString(), m.meta).Pista("Sigue la flecha dorada hasta el anillo de luz.");
         }
 
         // Ficha del río de este nivel (opcional, da una estrella)
         string idFicha = "ficha_" + n.ToString("00");
-        Objetivo f = Obj("ficha", "Encuentra la Ficha del río " + n, 1, true).Lugar(idFicha, Pista(idFicha));
+        Objetivo f = Obj("ficha", "Extra: encuentra la moneda dorada escondida", 1, true).Lugar(idFicha, Pista(idFicha));
         if (TieneFicha(idFicha)) f.hechos = 1;
     }
 
@@ -428,6 +471,16 @@ public class Juego : MonoBehaviour
         }
         if (!avanzo) return;
         Sonar(sfxCorrecto, 0.6f);
+        Objetivo siguiente = Actual;
+        if (siguiente != null && siguiente != actual)
+        {
+            ui.Aviso("Ahora: " + siguiente.texto, UIFabrica.Oro);
+            if (Nivel == 2 && siguiente.tipo == "escanear" && dron != null && valeria != null)
+            {
+                dron.dueno = valeria.transform;   // Remy le presta a Chalwa
+                ui.Aviso("Remy te presta a Chalwa. Pulsa [C] para volar con él.", UIFabrica.Turquesa);
+            }
+        }
         if (Actual == null && Nivel != 10) StartCoroutine(Completar());
     }
 

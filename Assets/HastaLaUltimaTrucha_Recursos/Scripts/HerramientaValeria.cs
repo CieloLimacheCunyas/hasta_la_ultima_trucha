@@ -10,28 +10,24 @@ public class HerramientaValeria : MonoBehaviour
     float progreso;
     PuntoHerramienta actual;
     bool escaneando;   // en el escáner basta con tocar F una vez
-    readonly System.Collections.Generic.Dictionary<PuntoHerramienta, float> radios = new System.Collections.Generic.Dictionary<PuntoHerramienta, float>();
+    readonly System.Collections.Generic.Dictionary<PuntoHerramienta, Bounds> estanques = new System.Collections.Generic.Dictionary<PuntoHerramienta, Bounds>();
 
-    // Los estanques son grandes: se puede escanear desde cualquier borde.
-    float Radio(PuntoHerramienta p)
+    /// Rectángulo del estanque (visto desde arriba).
+    Bounds Estanque(PuntoHerramienta p)
     {
-        if (p.tipo != PuntoHerramienta.Tipo.Escanear) return p.radio;
-        if (radios.TryGetValue(p, out float r)) return r;
-        r = Mathf.Max(p.radio, 12f);
+        if (estanques.TryGetValue(p, out Bounds b)) return b;
         Renderer ren = p.GetComponent<Renderer>();
         Collider col = p.GetComponent<Collider>();
-        Bounds b = ren != null ? ren.bounds : (col != null ? col.bounds : new Bounds(p.transform.position, Vector3.zero));
-        r = Mathf.Max(r, Mathf.Max(b.extents.x, b.extents.z) + 7f);
-        radios[p] = r;
-        return r;
+        b = ren != null ? ren.bounds : (col != null ? col.bounds : new Bounds(p.transform.position, Vector3.one * 6f));
+        b.Expand(new Vector3(1.5f, 0f, 1.5f));
+        estanques[p] = b;
+        return b;
     }
 
-    // El escáner funciona con Valeria o con Chalwa; la foto del dron solo con Chalwa;
-    // lo demás solo con Valeria.
-    static bool SirveAhora(PuntoHerramienta p, bool conDron)
+    bool Encima(Vector3 desde, PuntoHerramienta p)
     {
-        if (p.tipo == PuntoHerramienta.Tipo.Escanear) return true;
-        return (p.tipo == PuntoHerramienta.Tipo.FotoDron) == conDron;
+        Bounds b = Estanque(p);
+        return desde.x > b.min.x && desde.x < b.max.x && desde.z > b.min.z && desde.z < b.max.z;
     }
 
     float Distancia(Vector3 desde, PuntoHerramienta p)
@@ -41,16 +37,39 @@ public class HerramientaValeria : MonoBehaviour
         return d.magnitude;
     }
 
+    static string EventoDe(PuntoHerramienta.Tipo t)
+    {
+        switch (t)
+        {
+            case PuntoHerramienta.Tipo.Escanear: return "escanear";
+            case PuntoHerramienta.Tipo.Muestra: return "muestra";
+            case PuntoHerramienta.Tipo.Foto:
+            case PuntoHerramienta.Tipo.FotoDron: return "foto";
+            default: return "";
+        }
+    }
+
+    /// ¿Toca usar la herramienta aquí ahora? (respeta el orden de los objetivos)
+    static bool EsSuTurno(PuntoHerramienta p)
+    {
+        string ev = EventoDe(p.tipo);
+        if (ev == "") return true;
+        Objetivo a = Juego.I.Actual;
+        return a != null && a.tipo == ev;
+    }
+
     void Start()
     {
         puntos = Juego.EnValle<PuntoHerramienta>();
         dron = (Juego.EnValle<DronChalwa>().Length > 0 ? Juego.EnValle<DronChalwa>()[0] : null);
     }
 
+    bool Usable(PuntoHerramienta p) => p != null && p.enabled && !p.Hecho && p.tipo != PuntoHerramienta.Tipo.RecargaTraje;
+
     void Update()
     {
         Interfaz ui = Interfaz.I;
-        if (Juego.I == null || !Juego.I.Jugando || ui == null || ui.Ocupada) { progreso = 0f; return; }
+        if (Juego.I == null || !Juego.I.Jugando || ui == null || ui.Ocupada) { progreso = 0f; escaneando = false; return; }
 
         if (puntos.Length == 0) puntos = Juego.EnValle<PuntoHerramienta>();
         bool conDron = dron != null && dron.Controlado;
@@ -60,44 +79,61 @@ public class HerramientaValeria : MonoBehaviour
         float dMin = Mathf.Infinity;
         foreach (PuntoHerramienta p in puntos)
         {
-            if (p == null || !p.enabled || p.Hecho || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
-            if (!SirveAhora(p, conDron)) continue;
+            if (!Usable(p) || !EsSuTurno(p)) continue;
             float d = Distancia(desde, p);
-            if (d < Radio(p) && d < dMin) { dMin = d; mejor = p; }
+            if (p.tipo == PuntoHerramienta.Tipo.Escanear)
+            {
+                // los estanques se escanean desde el aire, con Chalwa, uno por uno
+                if (!conDron || !Encima(desde, p)) continue;
+            }
+            else
+            {
+                if ((p.tipo == PuntoHerramienta.Tipo.FotoDron) != conDron) continue;
+                if (d >= p.radio) continue;
+            }
+            if (d < dMin) { dMin = d; mejor = p; }
         }
 
         if (mejor != actual) { progreso = 0f; actual = mejor; escaneando = false; }
-        if (actual == null)
-        {
-            // pista: está cerca pero no lo suficiente
-            foreach (PuntoHerramienta p in puntos)
-            {
-                if (p == null || !p.enabled || p.Hecho || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
-                if (!SirveAhora(p, conDron)) continue;
-                float d = Distancia(desde, p);
-                if (d < Radio(p) + 12f)
-                {
-                    ui.Ayuda(p.tipo == PuntoHerramienta.Tipo.Escanear
-                        ? "Camina hacia el estanque de la luz dorada (" + Mathf.CeilToInt(d - Radio(p)) + " m)"
-                        : "Acércate más a la luz dorada para " + p.accion);
-                    break;
-                }
-            }
-            return;
-        }
+        if (actual == null) { Pistas(ui, desde, conDron); return; }
 
         bool esEscaner = actual.tipo == PuntoHerramienta.Tipo.Escanear;
         if (esEscaner && Entrada.Herramienta) escaneando = true;
-        ui.Ayuda(esEscaner ? (escaneando ? "Escaneando el agua..." : "[F] pulsa para " + actual.accion)
+        ui.Ayuda(esEscaner ? (escaneando ? "Chalwa está escaneando el agua..." : "[F]  escanear el " + actual.accion.Replace("escanear el ", ""))
                            : "[F] mantén presionada para " + actual.accion);
         if (Entrada.Herramienta || escaneando)
         {
-            float dur = esEscaner ? Mathf.Min(actual.duracion, 0.8f) : actual.duracion;
+            float dur = esEscaner ? 1.2f : actual.duracion;
             progreso += Time.deltaTime / Mathf.Max(0.1f, dur);
-            ui.Progreso(progreso, actual.accion);
+            ui.Progreso(progreso, esEscaner ? "escaneando" : actual.accion);
             if (progreso >= 1f) { escaneando = false; Usar(actual); progreso = 0f; }
         }
         else progreso = Mathf.Max(0f, progreso - Time.deltaTime * 2f);
+    }
+
+    /// Mensajes claros cuando todavía no se puede usar la herramienta.
+    void Pistas(Interfaz ui, Vector3 desde, bool conDron)
+    {
+        foreach (PuntoHerramienta p in puntos)
+        {
+            if (!Usable(p)) continue;
+            float d = Distancia(desde, p);
+            if (d > 30f) continue;
+            if (!EsSuTurno(p))
+            {
+                Objetivo a = Juego.I.Actual;
+                if (a != null && d < 14f) { ui.Ayuda("Primero: " + a.texto); return; }
+                continue;
+            }
+            if (p.tipo == PuntoHerramienta.Tipo.Escanear)
+            {
+                if (!conDron) { ui.Ayuda("Pulsa [C] para volar con Chalwa y escanear desde el aire"); return; }
+                ui.Ayuda("Vuela con Chalwa ENCIMA del estanque con luz dorada (" + Mathf.CeilToInt(d) + " m)");
+                return;
+            }
+            if ((p.tipo == PuntoHerramienta.Tipo.FotoDron) != conDron) continue;
+            if (d < p.radio + 12f) { ui.Ayuda("Acércate más a la luz dorada para " + p.accion); return; }
+        }
     }
 
     void Usar(PuntoHerramienta p)

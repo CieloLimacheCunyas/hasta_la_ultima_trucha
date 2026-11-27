@@ -55,7 +55,30 @@ public static class UIFabrica
         }
     }
 
-    static Sprite degradado, vineta;
+    static Sprite degradado, vineta, suave;
+
+    /// Mancha de luz suave (brillos, halos, neblina): sin bordes duros.
+    public static Sprite Suave
+    {
+        get
+        {
+            if (suave != null) return suave;
+            const int tam = 128;
+            Texture2D t = new Texture2D(tam, tam, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < tam; y++)
+                for (int x = 0; x < tam; x++)
+                {
+                    float dx = (x - 63.5f) / 63.5f, dy = (y - 63.5f) / 63.5f;
+                    float d = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy));
+                    float a = 1f - d; a = a * a * (3f - 2f * a);
+                    t.SetPixel(x, y, new Color(1, 1, 1, a));
+                }
+            t.Apply();
+            suave = Sprite.Create(t, new Rect(0, 0, tam, tam), new Vector2(0.5f, 0.5f));
+            return suave;
+        }
+    }
 
     /// Degradado horizontal: opaco a la izquierda, transparente a la derecha.
     public static Sprite Degradado
@@ -218,10 +241,6 @@ public static class UIFabrica
         Sombra s = Sombrear(borde, 5f, 0.45f);
         Image fondo = Panel("Fondo", borde.transform, new Color(NocheProfunda.r, NocheProfunda.g, NocheProfunda.b, a));
         Llenar(fondo.rectTransform, 2.5f);
-        Image brillo = Panel("Brillo", borde.transform, new Color(0.45f, 0.4f, 1f, 0.10f));
-        RectTransform rb = brillo.rectTransform;
-        rb.anchorMin = new Vector2(0f, 0.55f); rb.anchorMax = Vector2.one;
-        rb.offsetMin = new Vector2(3f, 0f); rb.offsetMax = new Vector2(-3f, -3f);
         return borde;
     }
 
@@ -258,13 +277,6 @@ public static class UIFabrica
         t.supportRichText = true;
         t.raycastTarget = false;
         if (titulo) t.fontStyle = FuenteTitulo != null ? FontStyle.Normal : FontStyle.Bold;
-        // contorno oscuro fino en las letras claras: se leen sobre cualquier fondo
-        if (color.r + color.g + color.b > 1.8f)
-        {
-            Contorno c = r.gameObject.AddComponent<Contorno>();
-            c.effectDistance = new Vector2(1.2f, -1.2f);
-            c.effectColor = new Color(0.02f, 0.02f, 0.08f, 0.85f);
-        }
         return t;
     }
 

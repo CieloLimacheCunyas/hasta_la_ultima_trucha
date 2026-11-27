@@ -21,6 +21,10 @@ public class Objetivo
         this.tipo = tipo; this.texto = texto; this.necesarios = necesarios; this.opcional = opcional;
     }
 
+    /// Explicación corta de CÓMO cumplir el objetivo (sale debajo, en el panel).
+    public string pista = "";
+    public Objetivo Pista(string texto) { pista = texto; return this; }
+
     public Objetivo Lugar(string clave, Transform lugar)
     {
         claves.Add(clave);
@@ -115,9 +119,12 @@ public static class DatosJuego
         new Pregunta("En el sedimento hay restos de cianuro. ¿De dónde suele venir en un río de montaña?",
             new[] { "De los fertilizantes de las paltas", "De la minería de oro", "De la lluvia ácida" }, 1,
             "La minería usa cianuro para separar el oro de la roca. Si se vierte al río, lo envenena."),
-        new Pregunta("La trucha muerta tiene las branquias rojo brillante. ¿Qué le pasó?",
-            new[] { "Se murió de frío", "Comió demasiado", "El cianuro no la dejó usar el oxígeno" }, 2,
-            "El cianuro impide que las células usen el oxígeno: el pez se asfixia aunque haya oxígeno en el agua."),
+        new Pregunta("Las truchas de este estanque nadan lento y boquean en la superficie. ¿Qué les pasa?",
+            new[] { "Tienen frío", "Comieron demasiado", "El cianuro no las deja usar el oxígeno" }, 2,
+            "El cianuro impide que las células usen el oxígeno: el pez se asfixia aunque haya oxígeno en el agua. ¡Hay que actuar rápido!"),
+        new Pregunta("El estanque 4 se llena con agua de un manantial, no del río. ¿Qué muestra el escáner?",
+            new[] { "Agua limpia: por eso sus truchas están sanas", "Más cianuro que en el río", "Petróleo" }, 0,
+            "El manantial no recibe agua del río. Comparar los estanques prueba que el veneno llega por el río."),
     };
 
     // ---------- Nivel 6: entrevista en la radio ----------
