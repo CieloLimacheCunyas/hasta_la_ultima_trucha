@@ -59,9 +59,15 @@ public class MundoVivo : MonoBehaviour
         Random.State antes = Random.state;
         Random.InitState(1234);            // el valle se ve igual cada vez que juegas
 
-        // las truchas de las piscigranjas están vivas (enfermas, pero vivas)
-        foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (t != null && t.name == "Trucha_Muerta") t.gameObject.SetActive(false);
+        // en los estanques 1, 2 y 3 el cianuro mató a las truchas;
+        // el 4 se llena con agua de manantial: ahí no hay truchas muertas
+        Bounds cuarto = new Bounds(Vector3.zero, Vector3.zero); bool hayCuarto = false;
+        foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            if (r.gameObject.name == "Agua_Estanque" && r.transform.parent != null && r.transform.parent.name == "Estanque_4")
+            { cuarto = r.bounds; cuarto.Expand(new Vector3(2f, 6f, 2f)); hayCuarto = true; }
+        if (hayCuarto)
+            foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (t != null && t.name == "Trucha_Muerta" && cuarto.Contains(t.position)) t.gameObject.SetActive(false);
         BuscarAnclas();
         MarcarAgua();
         BuscarCapaCamino();
@@ -531,6 +537,7 @@ public class MundoVivo : MonoBehaviour
             if (r.gameObject.name != "Agua_Estanque") continue;
             Bounds b = r.bounds;
             bool sano = r.transform.parent != null && r.transform.parent.name == "Estanque_4";
+            if (!sano) continue;   // solo nadan las del estanque 4 (las demás murieron por el cianuro)
             int n = Random.Range(10, 15);
             for (int i = 0; i < n; i++)
             {
