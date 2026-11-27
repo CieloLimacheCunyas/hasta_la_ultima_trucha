@@ -11,6 +11,8 @@ public class FlechaGuia : MonoBehaviour
     Transform flecha;
     LineRenderer faro;
     Transform valeria;
+    DronChalwa dron;
+    TextMesh distancia;
 
     void Start()
     {
@@ -24,6 +26,16 @@ public class FlechaGuia : MonoBehaviour
         faro.endColor = new Color(1f, 0.85f, 0.35f, 0f);
         faro.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         faro.receiveShadows = false;
+
+        // cuántos metros faltan (y si hay que subir o bajar con el dron)
+        GameObject d = new GameObject("Distancia_Objetivo");
+        distancia = d.AddComponent<TextMesh>();
+        Font fu = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        distancia.font = fu; d.GetComponent<MeshRenderer>().sharedMaterial = fu.material;
+        distancia.fontSize = 64; distancia.characterSize = 0.03f; distancia.anchor = TextAnchor.LowerCenter;
+        distancia.alignment = TextAlignment.Center; distancia.fontStyle = FontStyle.Bold;
+        distancia.color = new Color(1f, 0.86f, 0.35f);
+        dron = FindAnyObjectByType<DronChalwa>();
     }
 
     GameObject CrearFlecha()
@@ -70,11 +82,14 @@ public class FlechaGuia : MonoBehaviour
     {
         if (valeria == null && JugadorValeria.Instancia != null) valeria = JugadorValeria.Instancia.transform;
         Transform obj = Juego.I != null ? Juego.I.LugarObjetivo() : null;
-        bool ver = obj != null && valeria != null && (Interfaz.I == null || !Interfaz.I.Ocupada);
+        bool conDron = dron != null && dron.Controlado;
+        Transform origen = conDron ? dron.transform : valeria;   // la flecha acompaña a quien manejas
+        bool ver = obj != null && origen != null && (Interfaz.I == null || !Interfaz.I.Ocupada);
+        if (distancia != null) distancia.gameObject.SetActive(false);
 
         if (flecha != null) flecha.gameObject.SetActive(ver);
         if (faro != null) faro.enabled = obj != null && Juego.I != null && Juego.I.Jugando;
-        if (obj == null || valeria == null) return;
+        if (obj == null || origen == null) return;
 
         // faro
         float pulso = 0.9f + Mathf.Sin(Time.time * 3f) * 0.25f;
@@ -83,15 +98,29 @@ public class FlechaGuia : MonoBehaviour
         faro.SetPosition(1, obj.position + Vector3.up * alturaFaro);
 
         if (!ver) return;
-        Vector3 dir = obj.position - valeria.position; dir.y = 0f;
+        Vector3 dir = obj.position - origen.position; dir.y = 0f;
         float dist = dir.magnitude;
-        if (dist < 2.5f) { flecha.gameObject.SetActive(false); return; }
-        dir /= dist;
+        float alto = obj.position.y - origen.position.y;
+        if (dist < 2.5f && (!conDron || Mathf.Abs(alto) < 2f)) { flecha.gameObject.SetActive(false); return; }
+        if (dist < 0.01f) dir = origen.forward; else dir /= dist;
         float sube = Mathf.Sin(Time.time * 4f) * 0.05f;
         // flota a la altura de la cintura de Valeria: nunca se hunde en el agua
         float sube2 = Mathf.Sin(Time.time * 4f) * 0.08f;
-        flecha.position = valeria.position + dir * 1.25f + Vector3.up * (1.05f + sube2);
-        flecha.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(-10f, 0f, 0f);
+        flecha.position = origen.position + dir * (conDron ? 1.6f : 1.25f) + Vector3.up * ((conDron ? -0.2f : 1.05f) + sube2);
+        // con el dron, la flecha también se inclina si hay que subir o bajar
+        float inclina = conDron ? Mathf.Clamp(-Mathf.Atan2(alto, Mathf.Max(dist, 0.5f)) * Mathf.Rad2Deg, -70f, 70f) : -10f;
+        flecha.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(inclina, 0f, 0f);
+
+        if (distancia != null)
+        {
+            float total = conDron ? Mathf.Sqrt(dist * dist + alto * alto) : dist;
+            string extra = !conDron ? "" : alto < -2f ? "\nBAJA con Q" : alto > 2f ? "\nSUBE con Espacio" : "";
+            distancia.text = Mathf.RoundToInt(total) + " m" + extra;
+            distancia.transform.position = flecha.position + Vector3.up * 0.45f;
+            Camera c = Camera.main;
+            if (c != null) distancia.transform.rotation = Quaternion.LookRotation(distancia.transform.position - c.transform.position);
+            distancia.gameObject.SetActive(total > 4f);
+        }
         float s = Mathf.Lerp(0.75f, 1.05f, Mathf.InverseLerp(5f, 80f, dist));
         flecha.localScale = Vector3.one * s;
     }

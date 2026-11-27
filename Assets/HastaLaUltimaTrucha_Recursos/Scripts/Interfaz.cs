@@ -71,6 +71,8 @@ public class Interfaz : MonoBehaviour
     Image rellenoAgua, rellenoTraje;
     GameObject grupoTraje, grupoReloj, grupoControles, miniControles;
     Text pistaObj;
+    GameObject panelDron;
+    DronChalwa dronHud;
     float tControles; int nivelControles = -1; bool controlesFijos;
     readonly List<RectTransform> teclasControles = new List<RectTransform>();
     Image vineta, flashRojo, flashBlanco;
@@ -213,6 +215,12 @@ public class Interfaz : MonoBehaviour
         { "E", "Hablar" }, { "F", "Herramienta" }, { "C", "Dron Chalwa" }, { "Esc", "Pausa" },
     };
 
+    static readonly string[,] ControlesDron =
+    {
+        { "W A S D", "Volar" }, { "Espacio", "Subir" }, { "Q", "Bajar" }, { "Shift", "Más rápido" },
+        { "F", "Foto / escanear" }, { "Clic der.", "Cámara" }, { "C", "Volver a Valeria" }, { "Esc", "Pausa" },
+    };
+
     void ConstruirControles()
     {
         const float alto = 176f, ancho = 1000f;
@@ -237,6 +245,28 @@ public class Interfaz : MonoBehaviour
             UIFabrica.Poner(t.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(anchoTecla + 12f, 0f), new Vector2(236f - anchoTecla - 12f, 50f));
             teclasControles.Add(celda);
         }
+
+        // panel especial mientras manejas a Chalwa
+        Image pd = UIFabrica.Tarjeta("ControlesDron", hud.transform, 0.95f);
+        panelDron = pd.gameObject;
+        UIFabrica.Poner(pd.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20), new Vector2(ancho, alto));
+        Text td = UIFabrica.Texto("Titulo", pd.transform, "MANEJAS A CHALWA, EL DRON", 18, new Color(0.45f, 0.95f, 1f), TextAnchor.UpperLeft, true);
+        UIFabrica.Poner(td.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -12), new Vector2(500, 26));
+        Text sd = UIFabrica.Texto("Sigue", pd.transform, "Sigue la flecha dorada", 16, new Color(1f, 0.85f, 0.45f), TextAnchor.UpperRight);
+        UIFabrica.Poner(sd.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -13), new Vector2(300, 24));
+        for (int i = 0; i < ControlesDron.GetLength(0); i++)
+        {
+            int col = i % 4, fila = i / 4;
+            RectTransform celda = UIFabrica.Rect("Dron" + i, pd.transform);
+            UIFabrica.Poner(celda, new Vector2(0, 1), new Vector2(0, 1), new Vector2(20 + col * 244, -48 - fila * 60), new Vector2(236, 54));
+            string tecla = ControlesDron[i, 0];
+            float anchoTecla = Mathf.Max(48f, 20f + tecla.Length * 12f);
+            Tecla(celda, tecla, Vector2.zero, anchoTecla);
+            Text t = UIFabrica.Texto("Que", celda, ControlesDron[i, 1], 20, Color.white, TextAnchor.MiddleLeft);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UIFabrica.Poner(t.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(anchoTecla + 12f, 0f), new Vector2(236f - anchoTecla - 12f, 50f));
+        }
+        panelDron.SetActive(false);
 
         // versión chiquita cuando el panel se oculta
         Image mini = UIFabrica.Tarjeta("ControlesMini", hud.transform, 0.9f);
@@ -266,9 +296,13 @@ public class Interfaz : MonoBehaviour
         if (j.Nivel != nivelControles) { nivelControles = j.Nivel; tControles = j.Nivel <= 2 ? 35f : 12f; }
         if (Entrada.VerControles) { controlesFijos = !(controlesFijos || tControles > 0f); tControles = 0f; }
         tControles -= Time.unscaledDeltaTime;
-        bool ver = controlesFijos || tControles > 0f;
+        if (dronHud == null) dronHud = FindAnyObjectByType<DronChalwa>();
+        bool conDron = dronHud != null && dronHud.Controlado;
+        bool ver = !conDron && (controlesFijos || tControles > 0f);
         if (grupoControles.activeSelf != ver) grupoControles.SetActive(ver);
-        if (miniControles.activeSelf == ver) miniControles.SetActive(!ver);
+        if (panelDron.activeSelf != conDron) panelDron.SetActive(conDron);
+        bool mini = !ver && !conDron;
+        if (miniControles.activeSelf != mini) miniControles.SetActive(mini);
         // las teclas "respiran" un poquito, una tras otra
         for (int i = 0; i < teclasControles.Count; i++)
         {
