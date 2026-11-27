@@ -101,6 +101,7 @@ public class Juego : MonoBehaviour
             CrearEscanerCuartoEstanque();
             try { CrearNivelesNuevos(); } catch (System.Exception e) { Debug.LogWarning("Niveles nuevos: " + e.Message); }
             puntos = zonas.GetComponentsInChildren<PuntoHerramienta>(true);
+            PonerLucesQueFaltan();
             interactuables = zonas.GetComponentsInChildren<Interactuable>(true);
             remy = Buscar("Remy");
             foreach (MarcadorNivel m in marcadores.Values)
@@ -448,13 +449,13 @@ public class Juego : MonoBehaviour
         Vector3 bidones = PosNombre("Bidon_Cianuro", 293f, 273f);
         Vector3 oficina = PosNombre("Mapa_Mina", 308.7f, 271f);
         Vector3 camiones = PosNombre("Personaje_El_Tuerto", 298f, 284f);
-        Clonar("tuberia_dron", "cielo_1", 13, 0, "fotografiar los bidones de cianuro", bidones + Vector3.up * 2.5f, 6f);
-        Clonar("tuberia_dron", "cielo_2", 13, 1, "fotografiar la oficina de la mina", oficina + Vector3.up * 3f, 6f);
-        Clonar("tuberia_dron", "cielo_3", 13, 2, "fotografiar el camino de los camiones", camiones + Vector3.up * 2.5f, 6f);
+        Clonar("tuberia_dron", "cielo_1", 13, 0, "fotografiar los bidones de cianuro", bidones + Vector3.up * 2.5f, 6f, PuntoHerramienta.Tipo.FotoDron);
+        Clonar("tuberia_dron", "cielo_2", 13, 1, "fotografiar la oficina de la mina", oficina + Vector3.up * 3f, 6f, PuntoHerramienta.Tipo.FotoDron);
+        Clonar("tuberia_dron", "cielo_3", 13, 2, "fotografiar el camino de los camiones", camiones + Vector3.up * 2.5f, 6f, PuntoHerramienta.Tipo.FotoDron);
 
-        Clonar("pista_bidones", "secreto_1", 16, 0, "fotografiar el registro de bidones", null);
-        Clonar("pista_tuberia", "secreto_2", 16, 1, "fotografiar los planos de la presa", null);
-        Clonar("pista_libro_cuentas", "secreto_3", 16, 2, "fotografiar el libro secreto", null);
+        Clonar("pista_bidones", "secreto_1", 16, 0, "fotografiar el registro de bidones", null, 6f, PuntoHerramienta.Tipo.Foto);
+        Clonar("pista_tuberia", "secreto_2", 16, 1, "fotografiar los planos de la presa", null, 10f, PuntoHerramienta.Tipo.Foto);
+        Clonar("pista_libro_cuentas", "secreto_3", 16, 2, "fotografiar el libro secreto", null, 4f, PuntoHerramienta.Tipo.Foto);
 
         Clonar("muestra_1", "soltar_1", 17, 0, "soltar truchitas", null);
         Clonar("muestra_2", "soltar_2", 17, 1, "soltar truchitas", null);
@@ -526,33 +527,62 @@ public class Juego : MonoBehaviour
         marcadores[n] = m;
     }
 
-    void Clonar(string origen, string id, int nivel, int numero, string accion, Vector3? donde, float radio = -1f)
+    GameObject moldeLuz;   // la luz dorada que se copia para los puntos nuevos
+
+    /// Algunos puntos de la escena (pruebas del campamento, tubería del dron) no tenían luz dorada.
+    void PonerLucesQueFaltan()
+    {
+        if (moldeLuz == null)
+            foreach (PuntoHerramienta p in puntos) if (p != null && p.marcador != null) { moldeLuz = p.marcador; break; }
+        if (moldeLuz == null) return;
+        foreach (PuntoHerramienta p in puntos)
+        {
+            if (p == null || p.marcador != null || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
+            Vector3 pos = p.transform.position;
+            GameObject mk = Instantiate(moldeLuz, moldeLuz.transform.parent);
+            mk.name = "Marcador_" + p.id;
+            float y = Mathf.Max(pos.y, Suelo(pos.x, pos.z)) + (p.tipo == PuntoHerramienta.Tipo.FotoDron ? 0.5f : 1.4f);
+            mk.transform.position = new Vector3(pos.x, y, pos.z);
+            foreach (Collider col in mk.GetComponentsInChildren<Collider>()) col.enabled = false;
+            p.marcador = mk;
+            mk.SetActive(false);
+        }
+    }
+
+    /// Crea un punto nuevo y limpio (sin copiar el objeto de la escena, que puede tener
+    /// otras funciones encima: pista para examinar, punto del dron, etc.).
+    void Clonar(string origen, string id, int nivel, int numero, string accion, Vector3? donde, float radio = -1f,
+                PuntoHerramienta.Tipo? tipo = null)
     {
         PuntoHerramienta o = null;
         foreach (PuntoHerramienta p in zonas.GetComponentsInChildren<PuntoHerramienta>(true))
-            if (p.id == origen) { o = p; break; }
+        {
+            if (p.id == origen && o == null) o = p;
+            if (moldeLuz == null && p.marcador != null) moldeLuz = p.marcador;
+        }
         if (o == null) { Debug.LogWarning("No encontré el punto " + origen); return; }
-        GameObject g = Instantiate(o.gameObject, o.transform.parent);
-        g.name = "Punto_" + id;
-        PuntoHerramienta c = g.GetComponent<PuntoHerramienta>();
+
+        Vector3 pos = donde ?? o.transform.position;
+        GameObject g = new GameObject("Punto_" + id);
+        g.transform.SetParent(o.transform.parent != null ? o.transform.parent : zonas, true);
+        g.transform.position = pos;
+        PuntoHerramienta c = g.AddComponent<PuntoHerramienta>();
+        c.tipo = tipo ?? o.tipo;
         c.id = id; c.nivel = nivel; c.numero = numero; c.accion = accion;
-        if (radio > 0f) c.radio = radio;
-        if (donde.HasValue)
+        c.radio = radio > 0f ? radio : Mathf.Max(o.radio, 3f);
+        c.duracion = o.duracion > 0f ? o.duracion : 1.5f;
+
+        // su propia luz dorada, siempre sobre el suelo (aunque el punto esté bajo el agua)
+        if (moldeLuz != null)
         {
-            Vector3 d = donde.Value;
-            if (o.tipo != PuntoHerramienta.Tipo.FotoDron)
-                d.y = Suelo(d.x, d.z) + (o.transform.position.y - Suelo(o.transform.position.x, o.transform.position.z));
-            g.transform.position = d;
-        }
-        // si la luz dorada era un objeto aparte, también se copia
-        if (o.marcador != null && !o.marcador.transform.IsChildOf(o.transform))
-        {
-            GameObject mk = Instantiate(o.marcador, o.marcador.transform.parent);
+            GameObject mk = Instantiate(moldeLuz, g.transform.parent);
             mk.name = "Marcador_" + id;
-            mk.transform.position = g.transform.position + (o.marcador.transform.position - o.transform.position);
+            float y = Mathf.Max(pos.y, Suelo(pos.x, pos.z)) + (c.tipo == PuntoHerramienta.Tipo.FotoDron ? 0.5f : 1.4f);
+            mk.transform.position = new Vector3(pos.x, y, pos.z);
+            foreach (Collider col in mk.GetComponentsInChildren<Collider>()) col.enabled = false;
             c.marcador = mk;
+            mk.SetActive(false);
         }
-        c.alCompletar = null;
     }
 
     /// La piscigranja tiene 4 estanques: si el cuarto no tiene escáner, se lo pone (copiando al primero).
