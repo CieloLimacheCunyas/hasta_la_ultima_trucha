@@ -25,6 +25,7 @@ public static class Entrada
     public static bool Interactuar => K != null && K.eKey.wasPressedThisFrame;
     public static bool CambiarDron => K != null && K.cKey.wasPressedThisFrame;
     public static bool Herramienta => K != null && K.fKey.isPressed;
+    public static bool VerControles => K != null && K.hKey.wasPressedThisFrame;
     public static bool Arriba => K != null && (K.wKey.wasPressedThisFrame || K.upArrowKey.wasPressedThisFrame);
     public static bool Abajo => K != null && (K.sKey.wasPressedThisFrame || K.downArrowKey.wasPressedThisFrame);
     public static bool Aceptar => K != null && (K.enterKey.wasPressedThisFrame || K.spaceKey.wasPressedThisFrame);
@@ -52,6 +53,7 @@ public static class Entrada
     public static bool Interactuar => Input.GetKeyDown(KeyCode.E);
     public static bool CambiarDron => Input.GetKeyDown(KeyCode.C);
     public static bool Herramienta => Input.GetKey(KeyCode.F);
+    public static bool VerControles => Input.GetKeyDown(KeyCode.H);
     public static bool Arriba => Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
     public static bool Abajo => Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow);
     public static bool Aceptar => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);

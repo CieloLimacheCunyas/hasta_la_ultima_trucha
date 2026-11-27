@@ -26,6 +26,14 @@ public class HerramientaValeria : MonoBehaviour
         return r;
     }
 
+    // El escáner funciona con Valeria o con Chalwa; la foto del dron solo con Chalwa;
+    // lo demás solo con Valeria.
+    static bool SirveAhora(PuntoHerramienta p, bool conDron)
+    {
+        if (p.tipo == PuntoHerramienta.Tipo.Escanear) return true;
+        return (p.tipo == PuntoHerramienta.Tipo.FotoDron) == conDron;
+    }
+
     float Distancia(Vector3 desde, PuntoHerramienta p)
     {
         Vector3 d = p.transform.position - desde;
@@ -53,7 +61,7 @@ public class HerramientaValeria : MonoBehaviour
         foreach (PuntoHerramienta p in puntos)
         {
             if (p == null || !p.enabled || p.Hecho || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
-            if ((p.tipo == PuntoHerramienta.Tipo.FotoDron) != conDron) continue;
+            if (!SirveAhora(p, conDron)) continue;
             float d = Distancia(desde, p);
             if (d < Radio(p) && d < dMin) { dMin = d; mejor = p; }
         }
@@ -65,7 +73,7 @@ public class HerramientaValeria : MonoBehaviour
             foreach (PuntoHerramienta p in puntos)
             {
                 if (p == null || !p.enabled || p.Hecho || p.tipo == PuntoHerramienta.Tipo.RecargaTraje) continue;
-                if ((p.tipo == PuntoHerramienta.Tipo.FotoDron) != conDron) continue;
+                if (!SirveAhora(p, conDron)) continue;
                 float d = Distancia(desde, p);
                 if (d < Radio(p) + 12f)
                 {

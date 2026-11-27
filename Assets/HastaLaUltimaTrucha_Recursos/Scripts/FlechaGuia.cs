@@ -30,15 +30,35 @@ public class FlechaGuia : MonoBehaviour
     {
         GameObject g = new GameObject("Flecha_Guia");
         Mesh m = new Mesh { name = "flecha" };
-        // flecha plana mirando a +Z
-        Vector3[] v =
+        // flecha gruesa (con volumen) mirando a +Z: se ve desde cualquier ángulo
+        Vector2[] contorno =
         {
-            new Vector3(0f, 0f, 0.55f), new Vector3(-0.38f, 0f, 0.05f), new Vector3(0.38f, 0f, 0.05f),
-            new Vector3(-0.14f, 0f, 0.05f), new Vector3(0.14f, 0f, 0.05f),
-            new Vector3(-0.14f, 0f, -0.4f), new Vector3(0.14f, 0f, -0.4f),
+            new Vector2(0f, 0.6f), new Vector2(-0.42f, 0.08f), new Vector2(-0.15f, 0.08f), new Vector2(-0.15f, -0.42f),
+            new Vector2(0.15f, -0.42f), new Vector2(0.15f, 0.08f), new Vector2(0.42f, 0.08f),
         };
-        int[] tri = { 0, 2, 1, 3, 4, 6, 3, 6, 5 };
-        m.vertices = v; m.triangles = tri; m.RecalculateNormals(); m.RecalculateBounds();
+        int n = contorno.Length;
+        const float grosor = 0.12f;
+        var v = new System.Collections.Generic.List<Vector3>();
+        var tri = new System.Collections.Generic.List<int>();
+        for (int i = 0; i < n; i++) v.Add(new Vector3(contorno[i].x, grosor * 0.5f, contorno[i].y));
+        for (int i = 0; i < n; i++) v.Add(new Vector3(contorno[i].x, -grosor * 0.5f, contorno[i].y));
+        // tapa de arriba y de abajo (punta + cuerpo)
+        int[] tapa = { 0, 6, 1, 2, 5, 3, 3, 5, 4 };
+        for (int i = 0; i < tapa.Length; i += 3)
+        {
+            tri.Add(tapa[i]); tri.Add(tapa[i + 1]); tri.Add(tapa[i + 2]);
+            tri.Add(n + tapa[i]); tri.Add(n + tapa[i + 2]); tri.Add(n + tapa[i + 1]);
+        }
+        // costados
+        for (int i = 0; i < n; i++)
+        {
+            int a = i, b = (i + 1) % n, c = n + i, d = n + (i + 1) % n;
+            int k = v.Count;
+            v.Add(v[a]); v.Add(v[b]); v.Add(v[c]); v.Add(v[d]);
+            tri.Add(k); tri.Add(k + 1); tri.Add(k + 2);
+            tri.Add(k + 1); tri.Add(k + 3); tri.Add(k + 2);
+        }
+        m.vertices = v.ToArray(); m.triangles = tri.ToArray(); m.RecalculateNormals(); m.RecalculateBounds();
         g.AddComponent<MeshFilter>().sharedMesh = m;
         MeshRenderer r = g.AddComponent<MeshRenderer>();
         r.sharedMaterial = materialFlecha;
@@ -68,9 +88,11 @@ public class FlechaGuia : MonoBehaviour
         if (dist < 2.5f) { flecha.gameObject.SetActive(false); return; }
         dir /= dist;
         float sube = Mathf.Sin(Time.time * 4f) * 0.05f;
-        flecha.position = valeria.position + dir * 1.4f + Vector3.up * (0.25f + sube);
-        flecha.rotation = Quaternion.LookRotation(dir);
-        float s = Mathf.Lerp(0.8f, 1.3f, Mathf.InverseLerp(5f, 80f, dist));
+        // flota a la altura de la cintura de Valeria: nunca se hunde en el agua
+        float sube2 = Mathf.Sin(Time.time * 4f) * 0.08f;
+        flecha.position = valeria.position + dir * 1.25f + Vector3.up * (1.05f + sube2);
+        flecha.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(-10f, 0f, 0f);
+        float s = Mathf.Lerp(0.75f, 1.05f, Mathf.InverseLerp(5f, 80f, dist));
         flecha.localScale = Vector3.one * s;
     }
 }

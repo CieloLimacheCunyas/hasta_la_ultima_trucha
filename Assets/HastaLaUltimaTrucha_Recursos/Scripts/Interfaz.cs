@@ -69,7 +69,9 @@ public class Interfaz : MonoBehaviour
     readonly List<Image> corazones = new List<Image>();
     Text tFichas, tAgua, tReloj;
     Image rellenoAgua, rellenoTraje;
-    GameObject grupoTraje, grupoReloj, grupoControles;
+    GameObject grupoTraje, grupoReloj, grupoControles, miniControles;
+    float tControles; int nivelControles = -1; bool controlesFijos;
+    readonly List<RectTransform> teclasControles = new List<RectTransform>();
     Image vineta, flashRojo, flashBlanco;
     float tRojo, tBlanco;
 
@@ -193,15 +195,78 @@ public class Interfaz : MonoBehaviour
         rellenoTraje = UIFabrica.Barra("BarraTraje", tr.transform, barraTraje, UIFabrica.Turquesa, out RectTransform bt);
         UIFabrica.Poner(bt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(96, -52), new Vector2(300, 30));
 
-        // Controles (abajo a la derecha)
-        Image pildora = UIFabrica.Panel("ControlesFondo", hud.transform, new Color(0.05f, 0.055f, 0.14f, 0.82f));
-        UIFabrica.Poner(pildora.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-20, 14), new Vector2(760, 76));
-        Text ctrl = UIFabrica.Texto("Controles", pildora.transform,
-            "WASD mover   •   Shift correr   •   Espacio saltar\nE hablar / examinar   •   F herramienta   •   C dron   •   Clic der. cámara",
-            18, new Color(0.92f, 0.9f, 1f), TextAnchor.MiddleCenter);
-        grupoControles = pildora.gameObject;
-        UIFabrica.Llenar(ctrl.rectTransform, 6f);
+        // Controles (abajo a la derecha): teclas dibujadas como teclas de verdad
+        ConstruirControles();
         hud.SetActive(false);
+    }
+
+    static readonly string[,] Controles =
+    {
+        { "W A S D", "Caminar" }, { "Shift", "Correr" }, { "Espacio", "Saltar" }, { "Clic der.", "Girar cámara" },
+        { "E", "Hablar / examinar" }, { "F", "Herramienta" }, { "C", "Manejar a Chalwa" }, { "Esc", "Pausa" },
+    };
+
+    void ConstruirControles()
+    {
+        const float alto = 168f, ancho = 840f;
+        Image panel = UIFabrica.Tarjeta("Controles", hud.transform, 0.92f);
+        grupoControles = panel.gameObject;
+        UIFabrica.Poner(panel.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20), new Vector2(ancho, alto));
+        Text titulo = UIFabrica.Texto("Titulo", panel.transform, "CÓMO SE JUEGA", 18, UIFabrica.Oro, TextAnchor.UpperLeft, true);
+        UIFabrica.Poner(titulo.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -12), new Vector2(300, 26));
+        Text cerrar = UIFabrica.Texto("Cerrar", panel.transform, "[H] ocultar", 16, new Color(0.78f, 0.74f, 1f), TextAnchor.UpperRight);
+        UIFabrica.Poner(cerrar.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-20, -13), new Vector2(200, 24));
+        int n = Controles.GetLength(0);
+        for (int i = 0; i < n; i++)
+        {
+            int col = i % 4, fila = i / 4;
+            RectTransform celda = UIFabrica.Rect("Control" + i, panel.transform);
+            UIFabrica.Poner(celda, new Vector2(0, 1), new Vector2(0, 1), new Vector2(18 + col * 204, -46 - fila * 58), new Vector2(196, 52));
+            string tecla = Controles[i, 0];
+            float anchoTecla = Mathf.Max(44f, 16f + tecla.Length * 12f);
+            Tecla(celda, tecla, new Vector2(0, 0), anchoTecla);
+            Text t = UIFabrica.Texto("Que", celda, Controles[i, 1], 17, new Color(0.9f, 0.9f, 1f), TextAnchor.MiddleLeft);
+            UIFabrica.Poner(t.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(anchoTecla + 10f, 0f), new Vector2(196f - anchoTecla - 10f, 50f));
+            teclasControles.Add(celda);
+        }
+
+        // versión chiquita cuando el panel se oculta
+        Image mini = UIFabrica.Tarjeta("ControlesMini", hud.transform, 0.9f);
+        miniControles = mini.gameObject;
+        UIFabrica.Poner(mini.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20), new Vector2(210, 58));
+        RectTransform c = UIFabrica.Rect("Celda", mini.transform);
+        UIFabrica.Poner(c, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(190, 46));
+        Tecla(c, "H", Vector2.zero, 40f);
+        Text tm = UIFabrica.Texto("Que", c, "Controles", 18, Color.white, TextAnchor.MiddleLeft, true);
+        UIFabrica.Poner(tm.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(52, 0), new Vector2(140, 40));
+        miniControles.SetActive(false);
+    }
+
+    /// Una tecla con relieve: cara clara, borde inferior oscuro y la letra encima.
+    static void Tecla(RectTransform padre, string texto, Vector2 pos, float ancho)
+    {
+        Image base_ = UIFabrica.Panel("TeclaBase", padre, new Color(0.42f, 0.36f, 0.62f));
+        UIFabrica.Poner(base_.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), pos + new Vector2(0, -3), new Vector2(ancho, 40));
+        Image cara = UIFabrica.Panel("TeclaCara", padre, new Color(0.96f, 0.94f, 1f));
+        UIFabrica.Poner(cara.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), pos + new Vector2(0, 1), new Vector2(ancho, 36));
+        Text t = UIFabrica.Texto("Letra", cara.transform, texto, 16, new Color(0.12f, 0.1f, 0.25f), TextAnchor.MiddleCenter, true);
+        UIFabrica.Llenar(t.rectTransform);
+    }
+
+    void ActualizarControles(Juego j)
+    {
+        if (j.Nivel != nivelControles) { nivelControles = j.Nivel; tControles = j.Nivel <= 2 ? 35f : 12f; }
+        if (Entrada.VerControles) { controlesFijos = !(controlesFijos || tControles > 0f); tControles = 0f; }
+        tControles -= Time.unscaledDeltaTime;
+        bool ver = controlesFijos || tControles > 0f;
+        if (grupoControles.activeSelf != ver) grupoControles.SetActive(ver);
+        if (miniControles.activeSelf == ver) miniControles.SetActive(!ver);
+        // las teclas "respiran" un poquito, una tras otra
+        for (int i = 0; i < teclasControles.Count; i++)
+        {
+            float s = 1f + Mathf.Max(0f, Mathf.Sin(Time.unscaledTime * 2f - i * 0.6f)) * 0.04f;
+            teclasControles[i].localScale = new Vector3(s, s, 1f);
+        }
     }
 
     void ConstruirAyuda()
@@ -509,7 +574,7 @@ public class Interfaz : MonoBehaviour
             if (traje.EnNiebla) objetivoVineta = 0.12f + (1f - traje.Nivel) * 0.25f;
         }
         Color v = vineta.color; v.a = Mathf.MoveTowards(v.a, objetivoVineta, Time.unscaledDeltaTime * 0.6f); vineta.color = v;
-        grupoControles.SetActive(j.Nivel <= 2);
+        ActualizarControles(j);
     }
 
     // =====================================================================
@@ -835,17 +900,35 @@ public class Interfaz : MonoBehaviour
         menu = m.gameObject;
         MenuVivo vivo = menu.AddComponent<MenuVivo>();
 
-        // luciérnagas y burbujas que suben (detrás de todo)
+        // ---- cielo de misterio nocturno ----
+        // viñeta oscura alrededor y un degradado azul noche desde la izquierda
+        Image vineta = UIFabrica.Icono("Vineta", m, UIFabrica.Vineta, new Color(0.03f, 0.02f, 0.09f, 0.85f));
+        UIFabrica.Llenar(vineta.rectTransform);
+        vineta.preserveAspect = false;
+        Image degradado = UIFabrica.Icono("Degradado", m, UIFabrica.Degradado, new Color(0.04f, 0.04f, 0.13f, 0.93f));
+        degradado.preserveAspect = false;
+        UIFabrica.Poner(degradado.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(1150, 2400));
+
+        // luna con halo
+        Image halo = UIFabrica.Icono("HaloLuna", m, UIFabrica.Circulo, new Color(0.7f, 0.62f, 1f, 0.10f));
+        UIFabrica.Poner(halo.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(1180, -190), new Vector2(420, 420));
+        Image halo2 = UIFabrica.Icono("HaloLuna2", m, UIFabrica.Circulo, new Color(0.8f, 0.75f, 1f, 0.14f));
+        UIFabrica.Poner(halo2.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(1180, -190), new Vector2(250, 250));
+        Image luna = UIFabrica.Icono("Luna", m, UIFabrica.Circulo, new Color(0.98f, 0.95f, 0.86f, 0.95f));
+        UIFabrica.Poner(luna.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(1180, -190), new Vector2(150, 150));
+        Image sombraLuna = UIFabrica.Icono("SombraLuna", m, UIFabrica.Circulo, new Color(0.12f, 0.1f, 0.25f, 0.9f));
+        UIFabrica.Poner(sombraLuna.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(1218, -168), new Vector2(140, 140));
+        vivo.halo = halo.rectTransform;
+
+        // estrellas que titilan, luciérnagas que suben y neblina que se arrastra
         RectTransform capa = UIFabrica.Rect("Particulas", m);
         UIFabrica.Llenar(capa);
-        vivo.CrearParticulas(capa, 34);
+        vivo.CrearEstrellas(capa, 70);
+        vivo.CrearParticulas(capa, 30);
+        vivo.CrearNeblina(capa, 4);
 
-        // franja oscura a la izquierda para que se lean los botones sobre el valle
-        Image sombra = UIFabrica.Panel("Sombra", m, new Color(0.02f, 0.06f, 0.09f, 0.72f), false);
-        UIFabrica.Poner(sombra.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(800, 2400));
-        Image borde = UIFabrica.Panel("Borde", m, new Color(UIFabrica.Turquesa.r, UIFabrica.Turquesa.g, UIFabrica.Turquesa.b, 0.5f), false);
-        UIFabrica.Poner(borde.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(800, 0), new Vector2(4, 2400));
-
+        Image brilloLogo = UIFabrica.Icono("BrilloLogo", m, UIFabrica.Circulo, new Color(0.55f, 0.42f, 1f, 0.16f));
+        UIFabrica.Poner(brilloLogo.rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(400, -160), new Vector2(760, 300));
         if (logo != null)
         {
             Image l = UIFabrica.Icono("Logo", m, logo, Color.white);
@@ -916,23 +999,16 @@ public class Interfaz : MonoBehaviour
         Image marcadorSel = UIFabrica.Panel("Seleccion", m, UIFabrica.Oro);
         marcadorSel.rectTransform.anchorMin = marcadorSel.rectTransform.anchorMax = new Vector2(0, 1);
         marcadorSel.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        marcadorSel.rectTransform.sizeDelta = new Vector2(12, 46);
+        marcadorSel.rectTransform.sizeDelta = new Vector2(10, 40);
         vivo.marcador = marcadorSel.rectTransform;
         for (int i = 0; i < items.Count; i++)
         {
             ItemMenu it = items[i];
             int idx = i;
-            Button b = UIFabrica.Boton("Item" + i, m, it.texto, i == 0, () => it.accion(), 27);
-            RectTransform rb = (RectTransform)b.transform;
-            UIFabrica.Poner(rb, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(410, -330 - i * 72), new Vector2(470, 62));
-            Text tb = b.GetComponentInChildren<Text>();
-            tb.rectTransform.offsetMin = new Vector2(78f, 10f);
-            tb.alignment = TextAnchor.MiddleLeft;
-            Image ic = UIFabrica.Icono("Icono", rb, it.icono, Color.white);
-            UIFabrica.Poner(ic.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(16, 2), new Vector2(48, 48));
-            BotonVivo bv = b.GetComponent<BotonVivo>();
+            RectTransform rb = BotonMenu(m, "Item" + i, it, i == 0, out BotonVivo bv);
+            UIFabrica.Poner(rb, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(410, -318 - i * 64), new Vector2(470, 56));
             bv.alEntrar = () => vivo.Seleccionar(idx, false);
-            Deslizar d = b.gameObject.AddComponent<Deslizar>();
+            Deslizar d = rb.gameObject.AddComponent<Deslizar>();
             d.retraso = 0.15f + i * 0.06f;
             vivo.Agregar(rb, bv, it);
         }
@@ -953,6 +1029,40 @@ public class Interfaz : MonoBehaviour
             tr.rectTransform.sizeDelta = new Vector2(110, 110);
             vivo.trucha = tr.rectTransform;
         }
+    }
+
+    /// Botón del menú: vidrio oscuro con borde violeta; al elegirlo brilla en dorado.
+    RectTransform BotonMenu(RectTransform padre, string nombre, ItemMenu it, bool principal, out BotonVivo bv)
+    {
+        RectTransform raizB = UIFabrica.Rect(nombre, padre);
+        Image brillo = UIFabrica.Icono("Brillo", raizB, UIFabrica.Circulo, new Color(1f, 0.8f, 0.3f, 0f));
+        brillo.preserveAspect = false;
+        UIFabrica.Llenar(brillo.rectTransform, -22f);
+        Image borde = UIFabrica.Panel("Borde", raizB, new Color(UIFabrica.Violeta.r, UIFabrica.Violeta.g, UIFabrica.Violeta.b, 0.55f));
+        UIFabrica.Llenar(borde.rectTransform);
+        borde.raycastTarget = true;
+        Image fondo = UIFabrica.Panel("Fondo", borde.transform, new Color(0.06f, 0.06f, 0.16f, 0.88f));
+        UIFabrica.Llenar(fondo.rectTransform, 2f);
+        Image circulo = UIFabrica.Icono("Circulo", borde.transform, UIFabrica.Circulo, new Color(0.2f, 0.16f, 0.4f));
+        UIFabrica.Poner(circulo.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(44, 44));
+        Image ic = UIFabrica.Icono("Icono", circulo.transform, it.icono, Color.white);
+        UIFabrica.Llenar(ic.rectTransform, 6f);
+        Text t = UIFabrica.Texto("Texto", borde.transform, it.texto, 26, new Color(0.93f, 0.92f, 1f), TextAnchor.MiddleLeft, true);
+        UIFabrica.Llenar(t.rectTransform);
+        t.rectTransform.offsetMin = new Vector2(66f, 4f);
+        Text flecha = UIFabrica.Texto("Flecha", borde.transform, "»", 30, UIFabrica.Oro, TextAnchor.MiddleRight, true);
+        UIFabrica.Llenar(flecha.rectTransform);
+        flecha.rectTransform.offsetMax = new Vector2(-18f, 0f);
+
+        Button b = borde.gameObject.AddComponent<Button>();
+        b.targetGraphic = borde;
+        ColorBlock cb = b.colors; cb.highlightedColor = Color.white; cb.pressedColor = new Color(0.8f, 0.8f, 0.8f); cb.selectedColor = Color.white; b.colors = cb;
+        b.onClick.AddListener(SonarClic);
+        b.onClick.AddListener(() => it.accion());
+        bv = borde.gameObject.AddComponent<BotonVivo>();
+        EstiloBotonMenu e = raizB.gameObject.AddComponent<EstiloBotonMenu>();
+        e.bv = bv; e.borde = borde; e.fondo = fondo; e.circulo = circulo; e.texto = t; e.brillo = brillo; e.flecha = flecha; e.principal = principal;
+        return raizB;
     }
 
     void FilaProgreso(RectTransform padre, int fila, string nombre, int valor, int max, Color color)
@@ -1255,7 +1365,37 @@ public class ItemMenu
 /// Le da vida al menú: partículas, teclado, tarjeta de información, consejos y la trucha que salta.
 public class MenuVivo : MonoBehaviour
 {
-    public RectTransform info, marcador, trucha;
+    public RectTransform info, marcador, trucha, halo;
+    readonly List<Image> estrellas = new List<Image>();
+    readonly List<float> fasesEstrella = new List<float>();
+    readonly List<RectTransform> nieblas = new List<RectTransform>();
+    readonly List<float> velNiebla = new List<float>();
+
+    public void CrearEstrellas(RectTransform capa, int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            float tam = UnityEngine.Random.Range(3f, 8f);
+            Image e = UIFabrica.Icono("Estrella" + i, capa, UIFabrica.Circulo, new Color(0.95f, 0.92f, 1f, 0.8f));
+            e.rectTransform.anchorMin = e.rectTransform.anchorMax = Vector2.zero;
+            e.rectTransform.sizeDelta = new Vector2(tam, tam);
+            e.rectTransform.anchoredPosition = new Vector2(UnityEngine.Random.Range(0f, 1920f), UnityEngine.Random.Range(560f, 1075f));
+            estrellas.Add(e); fasesEstrella.Add(UnityEngine.Random.Range(0f, 6.28f));
+        }
+    }
+
+    public void CrearNeblina(RectTransform capa, int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            Image b = UIFabrica.Icono("Neblina" + i, capa, UIFabrica.Circulo, new Color(0.62f, 0.55f, 0.95f, 0.08f));
+            b.preserveAspect = false;
+            b.rectTransform.anchorMin = b.rectTransform.anchorMax = Vector2.zero;
+            b.rectTransform.sizeDelta = new Vector2(UnityEngine.Random.Range(1200f, 1800f), UnityEngine.Random.Range(160f, 260f));
+            b.rectTransform.anchoredPosition = new Vector2(UnityEngine.Random.Range(0f, 1920f), UnityEngine.Random.Range(40f, 300f));
+            nieblas.Add(b.rectTransform); velNiebla.Add(UnityEngine.Random.Range(12f, 30f) * (i % 2 == 0 ? 1f : -1f));
+        }
+    }
     public Image infoIcono;
     public Text infoTitulo, infoTexto, consejo;
 
@@ -1288,7 +1428,9 @@ public class MenuVivo : MonoBehaviour
             bool oro = UnityEngine.Random.value < 0.6f;
             float tam = UnityEngine.Random.Range(6f, 20f);
             Image p = UIFabrica.Icono("P" + i, capa, UIFabrica.Circulo,
-                oro ? new Color(1f, 0.85f, 0.4f, UnityEngine.Random.Range(0.25f, 0.7f)) : new Color(0.5f, 0.95f, 0.95f, UnityEngine.Random.Range(0.2f, 0.5f)));
+                oro ? new Color(1f, 0.85f, 0.4f, UnityEngine.Random.Range(0.25f, 0.7f))
+                    : UnityEngine.Random.value < 0.5f ? new Color(0.65f, 0.5f, 1f, UnityEngine.Random.Range(0.2f, 0.5f))
+                                                      : new Color(0.55f, 1f, 0.3f, UnityEngine.Random.Range(0.15f, 0.4f)));
             p.rectTransform.anchorMin = p.rectTransform.anchorMax = Vector2.zero;
             p.rectTransform.sizeDelta = new Vector2(tam, tam);
             p.rectTransform.anchoredPosition = new Vector2(UnityEngine.Random.Range(0f, 1920f), UnityEngine.Random.Range(0f, 1080f));
@@ -1330,7 +1472,7 @@ public class MenuVivo : MonoBehaviour
         // marcador dorado junto al botón elegido
         if (marcador != null && sel < botones.Count && botones[sel] != null)
         {
-            Vector2 objetivo = botones[sel].anchoredPosition + new Vector2(-252f, 0f);
+            Vector2 objetivo = botones[sel].anchoredPosition + new Vector2(-254f, 0f);
             marcador.anchoredPosition = Vector2.Lerp(marcador.anchoredPosition, objetivo, dt * 14f);
             marcador.localScale = new Vector3(1f, 0.8f + Mathf.Sin(Time.unscaledTime * 5f) * 0.2f, 1f);
         }
@@ -1342,6 +1484,21 @@ public class MenuVivo : MonoBehaviour
             float a = Mathf.Clamp01(tInfo * 5f);
             info.anchoredPosition = new Vector2(-40f + (1f - a) * 40f, 110f);
         }
+
+        // estrellas, neblina y luna
+        for (int i = 0; i < estrellas.Count; i++)
+        {
+            float b = 0.35f + Mathf.Abs(Mathf.Sin(Time.unscaledTime * 1.3f + fasesEstrella[i])) * 0.65f;
+            Color c = estrellas[i].color; c.a = b * 0.85f; estrellas[i].color = c;
+        }
+        for (int i = 0; i < nieblas.Count; i++)
+        {
+            Vector2 p = nieblas[i].anchoredPosition;
+            p.x += velNiebla[i] * dt;
+            if (p.x > 2900f) p.x = -1000f; if (p.x < -1000f) p.x = 2900f;
+            nieblas[i].anchoredPosition = p;
+        }
+        if (halo != null) halo.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 0.8f) * 0.06f);
 
         // partículas
         for (int i = 0; i < particulas.Count; i++)
@@ -1381,6 +1538,32 @@ public class MenuVivo : MonoBehaviour
             }
             else trucha.gameObject.SetActive(false);
         }
+    }
+}
+
+/// Cómo se ve un botón del menú: normal (violeta) o elegido (dorado y brillando).
+public class EstiloBotonMenu : MonoBehaviour
+{
+    public BotonVivo bv;
+    public Image borde, fondo, circulo, brillo;
+    public Text texto, flecha;
+    public bool principal;
+    float k;
+
+    void Update()
+    {
+        float dt = Time.unscaledDeltaTime;
+        k = Mathf.MoveTowards(k, bv != null && bv.Activo ? 1f : 0f, dt * 6f);
+        float pulso = 0.85f + Mathf.Sin(Time.unscaledTime * 4f) * 0.15f;
+        Color violeta = new Color(UIFabrica.Violeta.r, UIFabrica.Violeta.g, UIFabrica.Violeta.b, principal ? 0.9f : 0.55f);
+        borde.color = Color.Lerp(principal ? new Color(1f, 0.72f, 0.3f, 0.85f) : violeta, new Color(1f, 0.82f, 0.35f, 1f), k);
+        fondo.color = Color.Lerp(new Color(0.06f, 0.06f, 0.16f, 0.88f), new Color(0.18f, 0.12f, 0.34f, 0.95f), k);
+        circulo.color = Color.Lerp(new Color(0.2f, 0.16f, 0.4f), new Color(0.95f, 0.6f, 0.2f), k);
+        texto.color = Color.Lerp(new Color(0.93f, 0.92f, 1f), new Color(1f, 0.86f, 0.45f), k);
+        brillo.color = new Color(1f, 0.8f, 0.3f, 0.22f * k * pulso);
+        Color f = flecha.color; f.a = k; flecha.color = f;
+        texto.rectTransform.offsetMin = new Vector2(66f + k * 10f, 4f);
+        flecha.rectTransform.offsetMax = new Vector2(-18f - Mathf.Sin(Time.unscaledTime * 6f) * 4f * k, 0f);
     }
 }
 

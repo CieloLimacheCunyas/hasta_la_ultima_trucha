@@ -139,7 +139,7 @@ public class Juego : MonoBehaviour
             if (kamil != null) kamil.transform.position = valeria.transform.position + valeria.transform.right * 1.3f;
         }
         angMenu = valeria != null ? valeria.transform.eulerAngles.y * Mathf.Deg2Rad : 0f;
-        AplicarMomento(MarcadorNivel.Momento.Atardecer);
+        AplicarMomento(MarcadorNivel.Momento.Noche);   // el menú es de noche: misterio nocturno
         Musica(musMenu);
         ui.MostrarMenu();
     }
@@ -710,6 +710,18 @@ public class Juego : MonoBehaviour
             }
         }
         RenderSettings.ambientIntensity = m == MarcadorNivel.Momento.Dia ? 1f : m == MarcadorNivel.Momento.Atardecer ? 0.85f : 0.5f;
+        // neblina: da profundidad a los cerros lejanos y un aire de misterio
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        switch (m)
+        {
+            case MarcadorNivel.Momento.Dia:
+                RenderSettings.fogColor = new Color(0.72f, 0.8f, 0.88f); RenderSettings.fogDensity = 0.0032f; break;
+            case MarcadorNivel.Momento.Atardecer:
+                RenderSettings.fogColor = new Color(0.78f, 0.55f, 0.55f); RenderSettings.fogDensity = 0.0045f; break;
+            default:
+                RenderSettings.fogColor = new Color(0.13f, 0.12f, 0.26f); RenderSettings.fogDensity = 0.0075f; break;
+        }
         DynamicGI.UpdateEnvironment();
     }
 

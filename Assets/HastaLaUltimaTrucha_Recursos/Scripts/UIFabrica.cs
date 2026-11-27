@@ -55,6 +55,49 @@ public static class UIFabrica
         }
     }
 
+    static Sprite degradado, vineta;
+
+    /// Degradado horizontal: opaco a la izquierda, transparente a la derecha.
+    public static Sprite Degradado
+    {
+        get
+        {
+            if (degradado != null) return degradado;
+            Texture2D t = new Texture2D(128, 4, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int x = 0; x < 128; x++)
+            {
+                float a = 1f - Mathf.SmoothStep(0f, 1f, x / 127f);
+                for (int y = 0; y < 4; y++) t.SetPixel(x, y, new Color(1, 1, 1, a));
+            }
+            t.Apply();
+            degradado = Sprite.Create(t, new Rect(0, 0, 128, 4), new Vector2(0.5f, 0.5f));
+            return degradado;
+        }
+    }
+
+    /// Viñeta: transparente al centro, oscura en las orillas.
+    public static Sprite Vineta
+    {
+        get
+        {
+            if (vineta != null) return vineta;
+            const int tam = 128;
+            Texture2D t = new Texture2D(tam, tam, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp;
+            for (int y = 0; y < tam; y++)
+                for (int x = 0; x < tam; x++)
+                {
+                    float dx = (x - 63.5f) / 63.5f, dy = (y - 63.5f) / 63.5f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    t.SetPixel(x, y, new Color(1, 1, 1, Mathf.SmoothStep(0.45f, 1.25f, d)));
+                }
+            t.Apply();
+            vineta = Sprite.Create(t, new Rect(0, 0, tam, tam), new Vector2(0.5f, 0.5f));
+            return vineta;
+        }
+    }
+
     public static Sprite Circulo
     {
         get
@@ -305,9 +348,11 @@ public class BotonVivo : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     Vector3 objetivo = Vector3.one;
     /// Se llama cuando el mouse pasa por encima (el menú muestra la descripción).
     public System.Action alEntrar;
-    public bool Resaltado { set { objetivo = value ? Vector3.one * 1.06f : Vector3.one; } }
-    public void OnPointerEnter(PointerEventData e) { objetivo = Vector3.one * 1.06f; Interfaz.SonarHover(); alEntrar?.Invoke(); }
-    public void OnPointerExit(PointerEventData e) { objetivo = Vector3.one; }
+    /// true mientras está elegido (con el mouse o el teclado).
+    public bool Activo { get; private set; }
+    public bool Resaltado { set { Activo = value; objetivo = value ? Vector3.one * 1.04f : Vector3.one; } }
+    public void OnPointerEnter(PointerEventData e) { Activo = true; objetivo = Vector3.one * 1.04f; Interfaz.SonarHover(); alEntrar?.Invoke(); }
+    public void OnPointerExit(PointerEventData e) { if (alEntrar == null) { Activo = false; objetivo = Vector3.one; } }
     void OnDisable() { transform.localScale = Vector3.one; objetivo = Vector3.one; }
     void Update() { transform.localScale = Vector3.Lerp(transform.localScale, objetivo, Time.unscaledDeltaTime * 14f); }
 }
