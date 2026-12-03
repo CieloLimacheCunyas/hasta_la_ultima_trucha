@@ -38,6 +38,11 @@ public class JugadorValeria : MonoBehaviour
     /// Camina hacia adelante (W): la cámara se acomoda detrás.
     public bool Avanzando { get; private set; }
     public bool Escondida => ZonaSegura.JugadorEscondido;
+    /// Agachada [C]: va lento, no hace ruido y los vigías la ven desde menos lejos.
+    public bool Agachada { get; private set; }
+    public int Piedras { get; private set; } = 6;
+    float esperaPiedra;
+    ModeloAnimado modelo;
 
     CharacterController cc;
     AudioSource audioSrc;
@@ -71,8 +76,12 @@ public class JugadorValeria : MonoBehaviour
         if (invulnerable > 0f) invulnerable -= Time.deltaTime;
 
         Vector2 inp = Libre ? Entrada.Mover() : Vector2.zero;
-        Corriendo = Libre && Entrada.Correr && inp.sqrMagnitude > 0.01f;
-        float vel = Corriendo ? velocidadCorrer : velocidadCaminar;
+        if (Libre && Entrada.Agachar) Agacharse(!Agachada);
+        if (Agachada && Libre && (Entrada.Correr || Entrada.Saltar)) Agacharse(false);
+        Corriendo = Libre && !Agachada && Entrada.Correr && inp.sqrMagnitude > 0.01f;
+        float vel = Corriendo ? velocidadCorrer : Agachada ? 2.1f : velocidadCaminar;
+        esperaPiedra -= Time.deltaTime;
+        if (Libre && Entrada.Piedra && esperaPiedra <= 0f) LanzarPiedra();
 
         // dirección según hacia dónde mira la cámara
         Vector3 adelante = cam != null ? cam.forward : Vector3.forward;
@@ -98,6 +107,37 @@ public class JugadorValeria : MonoBehaviour
         cerca = null;
         if (Libre) BuscarInteractuable();
         if (Libre && Escondida && GuardiaVigia.Todos.Count > 0) Interfaz.I?.Ayuda("Estás escondida: los encapuchados no pueden verte");
+    }
+
+    void Agacharse(bool si)
+    {
+        // no se puede parar si hay un techo bajo encima
+        if (!si && Physics.SphereCast(transform.position + Vector3.up * 0.6f, 0.22f, Vector3.up, out RaycastHit h, 0.85f, ~0, QueryTriggerInteraction.Ignore)
+            && !h.collider.transform.IsChildOf(transform)) return;
+        Agachada = si;
+        cc.height = si ? 1.1f : 1.6f;
+        cc.center = new Vector3(0f, si ? 0.57f : 0.82f, 0f);
+        if (modelo == null) modelo = GetComponent<ModeloAnimado>();
+        if (modelo != null) modelo.Agachado = si;
+    }
+
+    void LanzarPiedra()
+    {
+        esperaPiedra = 0.8f;
+        if (Piedras <= 0) { Mostrar("No te quedan piedras. Se recargan al empezar un nivel."); return; }
+        Piedras--;
+        Vector3 d = cam != null ? cam.forward : transform.forward; d.y = 0f; d.Normalize();
+        transform.rotation = Quaternion.LookRotation(d);
+        AudioClip golpe = pasosTierra != null && pasosTierra.Length > 0 ? pasosTierra[0] : null;
+        PiedraDistraccion.Lanzar(transform, d, golpe);
+        Mostrar("Piedras: " + Piedras);
+    }
+
+    /// Al empezar un nivel: de pie y con las piedras completas.
+    public void Preparar()
+    {
+        Piedras = 6;
+        if (Agachada) { Agachada = false; cc.height = 1.6f; cc.center = new Vector3(0f, 0.82f, 0f); if (modelo != null) modelo.Agachado = false; }
     }
 
     void Gravedad(Vector3 mover)

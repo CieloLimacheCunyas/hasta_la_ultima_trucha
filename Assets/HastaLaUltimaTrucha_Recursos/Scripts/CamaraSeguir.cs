@@ -19,7 +19,7 @@ public class CamaraSeguir : MonoBehaviour
     [Tooltip("Cuánto se corre la cámara hacia el hombro derecho de Valeria.")]
     public float hombro = 0.55f;
 
-    float yaw, ultimoGiro, distActual, hombroActual;
+    float yaw, ultimoGiro, distActual, hombroActual, bajada;
     float recolocar;        // segundos en que la cámara vuelve sola detrás de Valeria
     bool estabaOcupada;
 
@@ -78,7 +78,9 @@ public class CamaraSeguir : MonoBehaviour
 
         distancia = Mathf.Clamp(distancia - Entrada.Rueda * 0.8f, distanciaMin, distanciaMax);
 
-        Vector3 pivote = objetivo.position + Vector3.up * alturaMirada;
+        JugadorValeria jv = objetivo.GetComponent<JugadorValeria>();
+        bajada = Mathf.Lerp(bajada, jv != null && jv.Agachada ? 0.45f : 0f, dt * 6f);
+        Vector3 pivote = objetivo.position + Vector3.up * (alturaMirada - bajada);
         Quaternion rot = Quaternion.Euler(inclinacion, yaw, 0f);
         Vector3 atras = rot * Vector3.back;
 

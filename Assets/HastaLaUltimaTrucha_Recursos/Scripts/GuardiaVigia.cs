@@ -182,7 +182,23 @@ public class GuardiaVigia : Caminante
         ActualizarCono();
     }
 
-    float Alcance => distanciaVision * Dificultad * Alerta * suavidad;
+    float Alcance => distanciaVision * Dificultad * Alerta * suavidad * Sigilo();
+
+    /// Agachada se ve menos; agachada entre el pasto, mucho menos (el círculo de luz también se achica).
+    float Sigilo()
+    {
+        if (valeria == null || !valeria.Agachada || estado == Estado.Persecucion) return 1f;
+        return PastoVivo.HayPasto(valeria.transform.position) ? 0.4f : 0.65f;
+    }
+
+    /// Una piedra cayó cerca: va a mirar. Devuelve true si la oyó.
+    public bool OirRuido(Vector3 donde, float alcance)
+    {
+        if (!isActiveAndEnabled || estado == Estado.Persecucion || Vector3.Distance(transform.position, donde) > alcance) return false;
+        ultimaVez = donde; buscando = 7f; estado = Estado.Buscando;
+        Sonar(sonidoSospecha);
+        return true;
+    }
 
     // ---------- cono de visión en el suelo: así se sabe por dónde NO pasar ----------
     void CrearCono()

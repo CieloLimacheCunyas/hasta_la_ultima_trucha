@@ -19,7 +19,7 @@ public class PastoVivo : MonoBehaviour
 
     public void Iniciar(MundoVivo m, Terrain t)
     {
-        mundo = m; terreno = t;
+        yo = this; mundo = m; terreno = t;
         Shader s = Resources.Load<Shader>("Pasto");
         if (s == null || !s.isSupported) { enabled = false; return; }
         mat = new Material(s);
@@ -28,6 +28,16 @@ public class PastoVivo : MonoBehaviour
         TerrainLayer[] tl = d.terrainLayers;
         for (int i = 0; i < tl.Length; i++) if (tl[i] != null && tl[i].name.ToLower().Contains("pasto")) capasPasto.Add(i);
         capas = d.GetAlphamaps(0, 0, d.alphamapWidth, d.alphamapHeight);
+    }
+
+    static PastoVivo yo;
+
+    /// ¿Hay pasto crecido aquí? (para esconderse agachada)
+    public static bool HayPasto(Vector3 p)
+    {
+        if (yo == null || yo.capas == null || yo.terreno == null || PuebloNuevo.EnPlaza(p.x, p.z)) return false;
+        Vector3 o = yo.terreno.transform.position, tam = yo.terreno.terrainData.size;
+        return yo.CuantoPasto((p.x - o.x) / tam.x, (p.z - o.z) / tam.z) > 0.5f;
     }
 
     void Update()

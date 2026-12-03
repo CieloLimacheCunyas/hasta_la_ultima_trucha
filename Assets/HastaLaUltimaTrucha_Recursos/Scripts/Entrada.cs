@@ -21,9 +21,18 @@ public static class Entrada
     public static bool Correr => K != null && (K.leftShiftKey.isPressed || K.rightShiftKey.isPressed);
     public static bool Saltar => K != null && K.spaceKey.wasPressedThisFrame;
     public static bool Subir => K != null && K.spaceKey.isPressed;
-    public static bool Bajar => K != null && (K.leftCtrlKey.isPressed || K.qKey.isPressed);
+    public static bool Bajar => K != null && (K.cKey.isPressed || K.leftCtrlKey.isPressed);
     public static bool Interactuar => K != null && K.eKey.wasPressedThisFrame;
-    public static bool CambiarDron => K != null && K.cKey.wasPressedThisFrame;
+    public static bool CambiarDron => K != null && K.qKey.wasPressedThisFrame;
+    public static bool Piedra => K != null && K.gKey.wasPressedThisFrame;
+    public static bool Mapa => K != null && K.mKey.wasPressedThisFrame;
+    public static bool Expediente => K != null && K.tabKey.wasPressedThisFrame;
+#if UNITY_WEBGL && !UNITY_EDITOR
+    // en el navegador, Ctrl + W cierra la pestaña: ahí solo se usa C
+    public static bool Agachar => K != null && K.cKey.wasPressedThisFrame;
+#else
+    public static bool Agachar => K != null && (K.cKey.wasPressedThisFrame || K.leftCtrlKey.wasPressedThisFrame);
+#endif
     public static bool Herramienta => K != null && K.fKey.isPressed;
     public static bool VerControles => K != null && K.hKey.wasPressedThisFrame;
     public static bool Arriba => K != null && (K.wKey.wasPressedThisFrame || K.upArrowKey.wasPressedThisFrame);
@@ -49,9 +58,13 @@ public static class Entrada
     public static bool Correr => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
     public static bool Saltar => Input.GetKeyDown(KeyCode.Space);
     public static bool Subir => Input.GetKey(KeyCode.Space);
-    public static bool Bajar => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.Q);
+    public static bool Bajar => Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
     public static bool Interactuar => Input.GetKeyDown(KeyCode.E);
-    public static bool CambiarDron => Input.GetKeyDown(KeyCode.C);
+    public static bool CambiarDron => Input.GetKeyDown(KeyCode.Q);
+    public static bool Piedra => Input.GetKeyDown(KeyCode.G);
+    public static bool Mapa => Input.GetKeyDown(KeyCode.M);
+    public static bool Expediente => Input.GetKeyDown(KeyCode.Tab);
+    public static bool Agachar => Input.GetKeyDown(KeyCode.C);
     public static bool Herramienta => Input.GetKey(KeyCode.F);
     public static bool VerControles => Input.GetKeyDown(KeyCode.H);
     public static bool Arriba => Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
