@@ -987,6 +987,7 @@ public class Juego : MonoBehaviour
         ui.Entrevista(Nivel == 15 ? DatosJuego.Debate : DatosJuego.Entrevista, final =>
         {
             Confianza = Mathf.Clamp(final, 0, 100);
+            PlayerPrefs.SetInt("confianza", Mathf.Max(PlayerPrefs.GetInt("confianza", 0), Mathf.RoundToInt(Confianza)));
             if (Confianza >= 70f)
             {
                 if (Confianza >= 100f) Logro("voz_pueblo");

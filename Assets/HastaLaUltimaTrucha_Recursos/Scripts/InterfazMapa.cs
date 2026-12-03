@@ -104,14 +104,43 @@ public partial class Interfaz
         Destroy(g);
     }
 
+    // ---------- resultados del final (biomasa, agua, cultivos, pruebas y confianza) ----------
+    void Resultados(RectTransform v, int tipo, int fichas, float y)
+    {
+        float f = tipo == 0 ? 1f : tipo == 1 ? 0.6f : 0.15f;
+        int suma = 0, total = 0;
+        foreach (var p in ListaPruebas()) { total += p.puntos; if (p.tiene) suma += p.puntos; }
+        int confianza = Mathf.RoundToInt(Mathf.Clamp(PlayerPrefs.GetInt("confianza", 60) * (0.7f + 0.3f * f), 0f, 100f));
+        string[,] d =
+        {
+            { Mathf.RoundToInt(260f * f + 3.25f * fichas * f) + " kg", "Biomasa de truchas recuperada" },
+            { Mathf.RoundToInt(100f * f) + " %", "Tramos con agua apta" },
+            { (42.5f * f).ToString("0.0") + " ha", "Cultivos protegidos" },
+            { suma + " / " + total, "Puntos de prueba" },
+            { confianza + " %", "Confianza del pueblo" },
+        };
+        Color c = tipo == 0 ? UIFabrica.Turquesa : tipo == 1 ? UIFabrica.Oro : UIFabrica.Rojo;
+        for (int i = 0; i < 5; i++)
+        {
+            Image caja = UIFabrica.Panel("Dato" + i, v, new Color(0.09f, 0.2f, 0.3f));
+            UIFabrica.Poner(caja.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2((i - 2) * 258, y), new Vector2(244, 132));
+            Text n = UIFabrica.Texto("Numero", caja.transform, d[i, 0], 38, c, TextAnchor.MiddleCenter, true);
+            UIFabrica.Poner(n.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -14), new Vector2(236, 50));
+            Text q = UIFabrica.Texto("Que", caja.transform, d[i, 1], 20, Color.white, TextAnchor.UpperCenter);
+            UIFabrica.Poner(q.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -68), new Vector2(222, 56));
+        }
+        Image aviso = UIFabrica.Panel("Derrame", v, new Color(0.95f, 0.55f, 0.16f));
+        UIFabrica.Poner(aviso.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, y - 148), new Vector2(1276, 62));
+        Text t = UIFabrica.Texto("Texto", aviso.transform, "¿Qué hacer ante un derrame?  No toques el agua y avisa a la OEFA, la ANA o tu municipalidad.", 25, new Color(0.12f, 0.08f, 0.03f), TextAnchor.MiddleCenter, true);
+        UIFabrica.Llenar(t.rectTransform, 6f);
+    }
+
     // ---------- expediente ----------
     static bool Paso(int nivel) => PlayerPrefs.GetInt("estrellas_" + nivel, 0) > 0;
     static bool Prueba(string id) => PlayerPrefs.GetInt("prueba_" + id, 0) == 1;
 
-    void Expediente()
-    {
-        // nombre, dónde se consigue, puntos, ¿la tiene?
-        var lista = new (string nombre, string donde, int puntos, bool tiene)[]
+    /// nombre, dónde se consigue, puntos, ¿la tiene?
+    static (string nombre, string donde, int puntos, bool tiene)[] ListaPruebas() => new (string nombre, string donde, int puntos, bool tiene)[]
         {
             ("Testimonio de Mama Rosa", "Nivel 1: lo que vio esa noche", 2, Paso(1)),
             ("Análisis de los estanques", "Nivel 2: escaneo con Chalwa", 3, Paso(2)),
@@ -123,6 +152,10 @@ public partial class Interfaz
             ("Fotos aéreas de la mina", "Nivel 13: con Chalwa", 3, Prueba("fotos_dron")),
             ("Documentos secretos", "Nivel 16: planos de la presa", 5, Prueba("libro_secreto")),
         };
+
+    void Expediente()
+    {
+        var lista = ListaPruebas();
         int suma = 0, total = 0;
         foreach (var p in lista) { total += p.puntos; if (p.tiene) suma += p.puntos; }
 

@@ -998,19 +998,15 @@ public partial class Interfaz : MonoBehaviour
     // ---------- final ----------
     public void Final(int tipo, int correctas, int fichas)
     {
-        RectTransform t = NuevoModal("Final", new Vector2(1300, 880));
+        RectTransform t = NuevoModal("Final", new Vector2(1400, 940));
         Color c = tipo == 0 ? UIFabrica.Agua : tipo == 1 ? UIFabrica.Oro : UIFabrica.Rojo;
-        if (iconoTrucha != null)
-        {
-            Image ic = UIFabrica.Icono("Trucha", t, iconoTrucha, Color.white);
-            UIFabrica.Poner(ic.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -80), new Vector2(120, 120));
-        }
-        Titulo(t, "FINAL:  " + DatosJuego.Finales[tipo], -175, c, 60);
-        Parrafo(t, DatosJuego.TextosFinales[tipo], -240, 320, Color.white, 29);
+        Titulo(t, "FINAL:  " + DatosJuego.Finales[tipo], -34, c, 58);
+        Parrafo(t, DatosJuego.TextosFinales[tipo], -122, 270, Color.white, 27);
+        Resultados(t, tipo, fichas, -400);
         Parrafo(t, "Pruebas correctas: " + correctas + "/3     •     Fichas del río: " + fichas + "/" + DatosJuego.TotalNiveles + "     •     Estrellas: " + Juego.I.TotalEstrellas + "/" + Juego.EstrellasMax,
-                -590, 50, UIFabrica.Crema, 24);
+                -628, 40, UIFabrica.Crema, 23);
         Parrafo(t, "Este juego está inspirado en un caso real ocurrido en Pariahuanca, Junín. Cuidar el agua es tarea de todos (ODS 6 y ODS 15).",
-                -650, 80, new Color(1, 1, 1, 0.6f), 22);
+                -672, 70, new Color(1, 1, 1, 0.6f), 21);
         if (Juego.I.Nivel < DatosJuego.TotalNiveles)
         {
             BotonEn(t, "Créditos", false, new Vector2(-420, 80), new Vector2(260, 90), () => { CerrarYJugar(); Juego.I.IrAlMenu(); Creditos(); });
@@ -1351,14 +1347,14 @@ public partial class Interfaz : MonoBehaviour
     // ---------- créditos ----------
     public void Creditos()
     {
-        RectTransform t = NuevoModal("Creditos", new Vector2(1100, 820), false, false);
+        RectTransform t = NuevoModal("Creditos", new Vector2(1200, 940), false, false);
         Titulo(t, "CRÉDITOS", -60, UIFabrica.Oro, 50);
         Parrafo(t,
             "<b>Hasta la Última Trucha: La Herida del Yuracyacu</b>\n\n" +
             "<color=#ffd166>Desarrollo y programación</color>\nNoemi Cielo Limache Cunyas\n\n" +
             "<color=#ffd166>Personajes 3D</color>\nAnyeli Eliana Castro Inga\n\n" +
             "<color=#ffd166>Curso</color>\nDesarrollo de Videojuegos\n\n" +
-            "Hecho con Unity 6. Inspirado en Alba, Firewatch, Beyond Blue y Terra Nil.\n" +
+            "Hecho con Unity 6 y Blender, con apoyo de asistentes de IA (Claude, Antigravity y Gemini).\nInspirado en Alba, Firewatch, Beyond Blue y Terra Nil.\n" +
             "Los personajes y empresas de la historia son ficticios.",
             -130, 560, Color.white, 27);
         Volver(t, false);
