@@ -16,7 +16,10 @@ public class CamaraSeguir : MonoBehaviour
     [Tooltip("Segundos sin mover el mouse para volver detrás del personaje.")]
     public float volverDetras = 1.2f;
 
-    float yaw, ultimoGiro, distActual;
+    [Tooltip("Cuánto se corre la cámara hacia el hombro derecho de Valeria.")]
+    public float hombro = 0.55f;
+
+    float yaw, ultimoGiro, distActual, hombroActual;
     float recolocar;        // segundos en que la cámara vuelve sola detrás de Valeria
     bool estabaOcupada;
 
@@ -25,6 +28,9 @@ public class CamaraSeguir : MonoBehaviour
         sensibilidad = Mathf.Lerp(1f, 6f, PlayerPrefs.GetFloat("sensibilidad", 0.5f));
         if (objetivo != null) yaw = objetivo.eulerAngles.y;
         distActual = distancia;
+        inclinacion = 11f;
+        Camera c = GetComponent<Camera>();
+        if (c != null) c.fieldOfView = 55f;
     }
 
     public void CambiarObjetivo(Transform nuevo, float dist, float altura)
@@ -75,6 +81,15 @@ public class CamaraSeguir : MonoBehaviour
         Vector3 pivote = objetivo.position + Vector3.up * alturaMirada;
         Quaternion rot = Quaternion.Euler(inclinacion, yaw, 0f);
         Vector3 atras = rot * Vector3.back;
+
+        // vista sobre el hombro (solo con Valeria); si hay una pared al lado, se centra
+        float h0 = objetivo.GetComponent<JugadorValeria>() != null ? hombro : 0f;
+        Vector3 derecha = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+        if (h0 > 0f && Physics.Raycast(pivote, derecha, out RaycastHit pared, h0 + 0.3f, ~0, QueryTriggerInteraction.Ignore)
+            && !pared.collider.transform.IsChildOf(objetivo))
+            h0 = Mathf.Max(0f, pared.distance - 0.3f);
+        hombroActual = Mathf.Lerp(hombroActual, h0, dt * 6f);
+        pivote += derecha * hombroActual;
 
         // no atravesar paredes ni el terreno
         float d = distancia;

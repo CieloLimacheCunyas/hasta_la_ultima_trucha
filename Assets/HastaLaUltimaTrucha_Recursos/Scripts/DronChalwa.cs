@@ -69,7 +69,7 @@ public class DronChalwa : MonoBehaviour
         if (camara != null)
         {
             if (Controlado) camara.CambiarObjetivo(transform, 3.5f, 0.3f);
-            else if (valeria != null) camara.CambiarObjetivo(valeria.transform, 5.5f, 1.45f);
+            else if (valeria != null) camara.CambiarObjetivo(valeria.transform, 4.1f, 1.5f);
         }
         if (valeria != null) valeria.Mostrar(Controlado ? "Manejas a Chalwa. [C] volver con Valeria" : "Vuelves a ser Valeria", 2.5f);
     }
