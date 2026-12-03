@@ -75,12 +75,15 @@ public static class Fusion
     const int Cerca = 20, Medio = 21, Lejos = 22;
     static readonly string[] SiempreVisible = { "Marcador", "Ficha", "Faro", "Flecha", "Cono", "Icono", "Meta", "Portal", "Banderin", "Agua", "Rio", "Huella", "Ocin", "Luz", "Distancia" };
 
+    /// Menos de 1 = dibuja menos lejos (lo usa CalidadAutomatica).
+    public static float Alcance = 1f;
+
     public static void PonerDistancias()
     {
         Camera c = Camera.main;
         if (c == null) return;
         float[] d = new float[32];
-        d[Cerca] = 42f; d[Medio] = 85f; d[Lejos] = 150f;
+        d[Cerca] = 42f * Alcance; d[Medio] = 85f * Alcance; d[Lejos] = 150f * Alcance;
         c.layerCullDistances = d;
         c.layerCullSpherical = true;
         foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))

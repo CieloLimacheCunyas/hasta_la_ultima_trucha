@@ -40,6 +40,17 @@ public class PastoVivo : MonoBehaviour
         return yo.CuantoPasto((p.x - o.x) / tam.x, (p.z - o.z) / tam.z) > 0.5f;
     }
 
+    /// Para computadoras lentas: deja solo el pasto cercano.
+    public void Aligerar()
+    {
+        foreach (var z in zonas) if (z.Value != null) { Destroy(z.Value.GetComponent<MeshFilter>().sharedMesh); Destroy(z.Value); }
+        zonas.Clear();
+        alcance = 16f;
+        if (mat != null) mat.SetFloat("_Radio", alcance);
+    }
+
+    float alcance = Radio;
+
     void Update()
     {
         if (mat == null) return;
@@ -47,7 +58,7 @@ public class PastoVivo : MonoBehaviour
                   : Camera.main != null ? Camera.main.transform.position : transform.position;
         Shader.SetGlobalVector(IdJugador, c);
 
-        int r = Mathf.CeilToInt(Radio / Lado);
+        int r = Mathf.CeilToInt(alcance / Lado);
         Vector2Int aqui = new Vector2Int(Mathf.FloorToInt(c.x / Lado), Mathf.FloorToInt(c.z / Lado));
         // pocas zonas por cuadro, las más cercanas primero: no se traba el juego
         int hechas = 0;
@@ -57,12 +68,12 @@ public class PastoVivo : MonoBehaviour
                 {
                     if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) != anillo) continue;
                     Vector2Int k = aqui + new Vector2Int(x, z);
-                    if (zonas.ContainsKey(k) || Distancia(k, c) > Radio) continue;
+                    if (zonas.ContainsKey(k) || Distancia(k, c) > alcance) continue;
                     zonas[k] = Sembrar(k); hechas++;
                 }
 
         borrar.Clear();
-        foreach (var z in zonas) if (Distancia(z.Key, c) > Radio + Lado * 2f) borrar.Add(z.Key);
+        foreach (var z in zonas) if (Distancia(z.Key, c) > alcance + Lado * 2f) borrar.Add(z.Key);
         foreach (Vector2Int k in borrar)
         {
             if (zonas[k] != null) { Destroy(zonas[k].GetComponent<MeshFilter>().sharedMesh); Destroy(zonas[k]); }

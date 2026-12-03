@@ -113,7 +113,9 @@ public class MundoVivo : MonoBehaviour
         // rendimiento: cada animal se dibuja en pocas piezas y lo pequeño que está lejos no se dibuja
         foreach (Alpaca a in alpacas) Fusion.Animal(a.t, a.cuello, a.patas0, a.patas1, a.patas2, a.patas3);
         foreach (Bandada b in bandadas) foreach (Ave a in b.aves) Fusion.Animal(a.t, a.alaI, a.alaD);
+        Fusion.Alcance = 1f;
         Fusion.PonerDistancias();
+        if (!Application.isEditor) gameObject.AddComponent<CalidadAutomatica>();
 
         Random.state = antes;
         listo = true;
