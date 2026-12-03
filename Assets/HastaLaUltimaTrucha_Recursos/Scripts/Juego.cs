@@ -98,6 +98,7 @@ public class Juego : MonoBehaviour
             ocin = zonas.GetComponentInChildren<HuirDelJugador>(true);
             dron = zonas.GetComponentInChildren<DronChalwa>(true);
             kamil = zonas.GetComponentInChildren<SeguirJugador>(true);
+            try { PuebloNuevo.Construir(zonas); } catch (System.Exception e) { Debug.LogWarning("Pueblo: " + e.Message + e.StackTrace); }
             CrearEscanerCuartoEstanque();
             try { CrearNivelesNuevos(); } catch (System.Exception e) { Debug.LogWarning("Niveles nuevos: " + e.Message); }
             puntos = zonas.GetComponentsInChildren<PuntoHerramienta>(true);
@@ -216,7 +217,7 @@ public class Juego : MonoBehaviour
         if (traje != null) traje.Reiniciar(n == 4);
 
         ActivarJuego(true);
-        if (camara != null && valeria != null) camara.CambiarObjetivo(valeria.transform, 5.5f, 1.45f);
+        if (camara != null && valeria != null) camara.CambiarObjetivo(valeria.transform, 4.1f, 1.5f);
         Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9 || n == 12 || n == 14 || n == 16) ? musTension : (n == 10 || n == 18 || n == 20) ? musFinal : musExploracion);
         PrepararCena(n);
         // las chacritas de donde sale la comida de la pachamanca (se quedan en el valle)
@@ -449,7 +450,7 @@ public class Juego : MonoBehaviour
         NuevoNivel(carpeta, 17, M, PosDe(10, true, 162.2f, 184f), PosDe(4, false, 136.5f, 208f));
         NuevoNivel(carpeta, 18, A, PosDe(6, true, 96f, 64f), PosDe(10, false, 69.3f, 94.5f));
         centroCena = LugarAbierto(94f, 66f);
-        NuevoNivel(carpeta, 19, A, PosDe(6, true, 96f, 64f), centroCena + new Vector3(0f, 0f, -5f));
+        NuevoNivel(carpeta, 19, A, centroCena + new Vector3(0f, 0f, -9.5f), centroCena + new Vector3(0f, 0f, -5f));
         NuevoNivel(carpeta, 20, N, centroCena + new Vector3(0f, 0f, -8f), centroCena + new Vector3(0f, 0f, 6.6f));
 
         // puntos dorados nuevos (copias de los que ya existen)
@@ -526,6 +527,7 @@ public class Juego : MonoBehaviour
         {
             float a = k * 0.7f, r = k * 0.45f;
             float px = x + Mathf.Cos(a) * r, pz = z + Mathf.Sin(a) * r;
+            if (PuebloNuevo.EnPlaza(px, pz, 5f) && !PuebloNuevo.EnPlaza(x, z)) continue;   // las chacras no van en la plaza
             Vector3 p = new Vector3(px, Suelo(px, pz), pz);
             if (t != null)
             {
@@ -582,9 +584,9 @@ public class Juego : MonoBehaviour
     /// Un lugar cerca de (x, z) sin casas ni muros encima.
     static Vector3 LugarLibre(float x, float z)
     {
-        for (int k = 0; k < 12; k++)
+        for (int k = 0; k < 40; k++)
         {
-            float a = k * 0.9f, r = k * 1.5f;
+            float a = k * 0.9f, r = k * 1f;
             float px = x + Mathf.Cos(a) * r, pz = z + Mathf.Sin(a) * r;
             Vector3 p = new Vector3(px, Suelo(px, pz), pz);
             bool libre = true;
@@ -951,7 +953,7 @@ public class Juego : MonoBehaviour
                 if ((Nivel == 10 || Nivel == 18) && nombre.Contains("Fiscal") && a != null && a.tipo == "audiencia")
                 {
                     // en la gran audiencia la fiscal habla primero
-                    string[] antes = Nivel == 18 ? new[] { "Doctora Kunya, esta es la audiencia final. Sus testigos ya están aquí.", "V:Traigo nuevas pruebas, fiscal: muestras con testigos, fotos del dron y los documentos secretos.", "Entonces preséntelas. Elija bien: solo las verdaderas cuentan." } : null;
+                    string[] antes = Nivel == 18 ? new[] { "Doctora Ríos, esta es la audiencia final. Sus testigos ya están aquí.", "V:Traigo nuevas pruebas, fiscal: muestras con testigos, fotos del dron y los documentos secretos.", "Entonces preséntelas. Elija bien: solo las verdaderas cuentan." } : null;
                     if (antes != null) ui.Dialogo("Fiscal Elena Armey", antes, ColorPersonaje(nombre), "", EmpezarAudiencia);
                     else EmpezarAudiencia();
                     return;
@@ -1330,20 +1332,31 @@ public class Juego : MonoBehaviour
             switch (m)
             {
                 case MarcadorNivel.Momento.Dia:
-                    sol.intensity = 1.25f; sol.color = new Color(1f, 0.96f, 0.88f);
-                    sol.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                    sol.intensity = 1.5f; sol.color = new Color(1f, 0.93f, 0.8f);
+                    sol.transform.rotation = Quaternion.Euler(48f, -30f, 0f);
                     break;
                 case MarcadorNivel.Momento.Atardecer:
                     sol.intensity = 0.95f; sol.color = new Color(1f, 0.62f, 0.4f);
                     sol.transform.rotation = Quaternion.Euler(12f, -65f, 0f);
                     break;
                 default:
-                    sol.intensity = 0.28f; sol.color = new Color(0.55f, 0.65f, 1f);
+                    sol.intensity = 1.1f; sol.color = new Color(0.55f, 0.7f, 1f);
                     sol.transform.rotation = Quaternion.Euler(38f, 150f, 0f);
                     break;
             }
         }
         RenderSettings.ambientIntensity = m == MarcadorNivel.Momento.Dia ? 1f : m == MarcadorNivel.Momento.Atardecer ? 0.85f : 0.5f;
+        // luz del ambiente: cielo frío, horizonte suave y rebote cálido del suelo (las sombras no quedan grises)
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        switch (m)
+        {
+            case MarcadorNivel.Momento.Dia:
+                RenderSettings.ambientSkyColor = new Color(0.62f, 0.74f, 0.88f); RenderSettings.ambientEquatorColor = new Color(0.58f, 0.6f, 0.55f); RenderSettings.ambientGroundColor = new Color(0.34f, 0.3f, 0.2f); break;
+            case MarcadorNivel.Momento.Atardecer:
+                RenderSettings.ambientSkyColor = new Color(0.48f, 0.46f, 0.66f); RenderSettings.ambientEquatorColor = new Color(0.6f, 0.44f, 0.4f); RenderSettings.ambientGroundColor = new Color(0.28f, 0.2f, 0.18f); break;
+            default:
+                RenderSettings.ambientSkyColor = new Color(0.3f, 0.4f, 0.62f); RenderSettings.ambientEquatorColor = new Color(0.24f, 0.32f, 0.48f); RenderSettings.ambientGroundColor = new Color(0.08f, 0.1f, 0.14f); break;
+        }
         // neblina: da profundidad a los cerros lejanos y un aire de misterio
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
@@ -1354,7 +1367,7 @@ public class Juego : MonoBehaviour
             case MarcadorNivel.Momento.Atardecer:
                 RenderSettings.fogColor = new Color(0.78f, 0.55f, 0.55f); RenderSettings.fogDensity = 0.0045f; break;
             default:
-                RenderSettings.fogColor = new Color(0.13f, 0.12f, 0.26f); RenderSettings.fogDensity = 0.0075f; break;
+                RenderSettings.fogColor = new Color(0.09f, 0.15f, 0.26f); RenderSettings.fogDensity = 0.0065f; break;
         }
         DynamicGI.UpdateEnvironment();
     }
