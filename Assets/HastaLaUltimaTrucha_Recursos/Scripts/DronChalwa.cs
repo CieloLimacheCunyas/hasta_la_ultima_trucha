@@ -1,6 +1,6 @@
 // Hasta la Última Trucha – Chalwa, el dron del Ing. Remy.
-// Flota junto a su dueño. Acércate y presiona C para manejarlo:
-// WASD mover · Espacio subir · Ctrl o Q bajar · Shift rápido · C volver a Valeria.
+// Flota junto a su dueño. Acércate y presiona Q para manejarlo:
+// WASD mover · Espacio subir · C bajar · Shift rápido · Q volver a Valeria.
 // Puede sumergirse en el río (nivel 5: Bajo el agua).
 using UnityEngine;
 
@@ -40,7 +40,7 @@ public class DronChalwa : MonoBehaviour
         bool libre = Juego.I == null || Juego.I.Jugando;
         bool hayVentana = Interfaz.I != null && (Interfaz.I.Ocupada);
         if (libre && !hayVentana && Entrada.CambiarDron && (Controlado || cerca)) Cambiar();
-        if (libre && !hayVentana && !Controlado && cerca && Interfaz.I != null) Interfaz.I.Ayuda("[C]  manejar a Chalwa, el dron");
+        if (libre && !hayVentana && !Controlado && cerca && Interfaz.I != null) Interfaz.I.Ayuda("[Q]  manejar a Chalwa, el dron");
 
         if (Controlado) Manejar();
         else Flotar();
@@ -71,7 +71,7 @@ public class DronChalwa : MonoBehaviour
             if (Controlado) camara.CambiarObjetivo(transform, 3.5f, 0.3f);
             else if (valeria != null) camara.CambiarObjetivo(valeria.transform, 4.1f, 1.5f);
         }
-        if (valeria != null) valeria.Mostrar(Controlado ? "Manejas a Chalwa. [C] volver con Valeria" : "Vuelves a ser Valeria", 2.5f);
+        if (valeria != null) valeria.Mostrar(Controlado ? "Manejas a Chalwa. [Q] volver con Valeria" : "Vuelves a ser Valeria", 2.5f);
     }
 
     void Manejar()

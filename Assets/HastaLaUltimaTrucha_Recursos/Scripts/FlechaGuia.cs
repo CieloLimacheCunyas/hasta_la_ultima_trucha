@@ -117,7 +117,7 @@ public class FlechaGuia : MonoBehaviour
         if (distancia != null)
         {
             float total = conDron ? Mathf.Sqrt(dist * dist + alto * alto) : dist;
-            string extra = !conDron ? "" : alto < -2f ? "\nBAJA con Q" : alto > 2f ? "\nSUBE con Espacio" : "";
+            string extra = !conDron ? "" : alto < -2f ? "\nBAJA con C" : alto > 2f ? "\nSUBE con Espacio" : "";
             distancia.text = Mathf.RoundToInt(total) + " m" + extra;
             distancia.transform.position = flecha.position + Vector3.up * 0.45f;
             Camera c = Camera.main;

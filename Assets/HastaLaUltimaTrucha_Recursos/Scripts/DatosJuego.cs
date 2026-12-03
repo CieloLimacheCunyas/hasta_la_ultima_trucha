@@ -296,7 +296,7 @@ public static class DatosJuego
                 if (Es("Juanita")) return new[] { "¿Usted va a curar el río, doctora?", "V:Voy a intentarlo con todas mis fuerzas, Juanita.", "Mi papá dice que las truchas no van a volver... yo creo que sí.", "V:Yo también lo creo. Y tú me vas a ayudar a cuidarlas." };
                 break;
             case 2:
-                if (Es("Remy")) return new[] { "Doctora, traje el analizador de la ANA y se lo puse a Chalwa.", "V:¡Buena idea, Remy! ¿Cómo lo usamos?", "Presione [C] para volar con Chalwa. Póngase ENCIMA de cada estanque y presione [F].", "V:Entendido. Luego leo el resultado y respondo qué encontramos.", "Son 4 estanques. El cuarto se llena con agua de manantial... ya verá por qué es importante." };
+                if (Es("Remy")) return new[] { "Doctora, traje el analizador de la ANA y se lo puse a Chalwa.", "V:¡Buena idea, Remy! ¿Cómo lo usamos?", "Presione [Q] para volar con Chalwa. Póngase ENCIMA de cada estanque y presione [F].", "V:Entendido. Luego leo el resultado y respondo qué encontramos.", "Son 4 estanques. El cuarto se llena con agua de manantial... ya verá por qué es importante." };
                 if (Es("Maruja")) return new[] { "Mis truchas... todas flotando, doctora.", "V:Vamos a descubrir qué pasó, Doña Maruja. Se lo prometo." };
                 break;
             case 3:
@@ -307,7 +307,7 @@ public static class DatosJuego
                 if (Es("Remy")) return new[] { "La niebla de cianuro sube por el río. Su traje la protege solo un rato.", "V:¿Y si se acaba el traje?", "Recárguelo en las estaciones azules. Necesitamos 3 muestras del agua, río arriba.", "V:Voy por ellas. Usted aléjese de la niebla, Remy." };
                 break;
             case 5:
-                if (Es("Remy")) return new[] { "Chalwa puede bajar al agua y seguir el rastro del veneno.", "V:¿Cómo lo manejo?", "Acérquese al dron y presione [C]. Para sacar una foto, mantenga [F].", "V:Perfecto. ¡Vamos, Chalwa!" };
+                if (Es("Remy")) return new[] { "Chalwa puede bajar al agua y seguir el rastro del veneno.", "V:¿Cómo lo manejo?", "Acérquese al dron y presione [Q]. Para sacar una foto, mantenga [F].", "V:Perfecto. ¡Vamos, Chalwa!" };
                 break;
             case 6:
                 if (Es("Maruja")) return new[] { "Doctora, todas mis truchas murieron.", "V:Lo siento mucho, Doña Maruja. Voy a contar la verdad por la radio.", "La gente tiene miedo. Dígales qué hacer, por favor." };

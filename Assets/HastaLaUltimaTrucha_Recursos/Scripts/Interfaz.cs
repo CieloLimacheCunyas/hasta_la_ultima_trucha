@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class Interfaz : MonoBehaviour
+public partial class Interfaz : MonoBehaviour
 {
     public static Interfaz I { get; private set; }
 
@@ -215,21 +215,23 @@ public class Interfaz : MonoBehaviour
     static readonly string[,] Controles =
     {
         { "W A S D", "Caminar" }, { "Shift", "Correr" }, { "Espacio", "Saltar" }, { "Clic der.", "Cámara" },
-        { "E", "Hablar" }, { "F", "Herramienta" }, { "C", "Dron Chalwa" }, { "Esc", "Pausa" },
+        { "E", "Hablar" }, { "F", "Herramienta" }, { "Q", "Dron Chalwa" }, { "Esc", "Pausa" },
+        { "C", "Agacharse" }, { "G", "Lanzar piedra" }, { "M", "Mapa" }, { "Tab", "Expediente" },
     };
 
     static readonly string[,] ControlesDron =
     {
-        { "W A S D", "Volar" }, { "Espacio", "Subir" }, { "Q", "Bajar" }, { "Shift", "Más rápido" },
-        { "F", "Foto / escanear" }, { "Clic der.", "Cámara" }, { "C", "Volver a Valeria" }, { "Esc", "Pausa" },
+        { "W A S D", "Volar" }, { "Espacio", "Subir" }, { "C", "Bajar" }, { "Shift", "Más rápido" },
+        { "F", "Foto / escanear" }, { "Clic der.", "Cámara" }, { "Q", "Volver a Valeria" }, { "Esc", "Pausa" },
     };
 
     void ConstruirControles()
     {
         const float alto = 176f, ancho = 1000f;
         Image panel = UIFabrica.Tarjeta("Controles", hud.transform, 0.92f);
+        const float altoCompleto = alto + 60f;   // tres filas de teclas
         grupoControles = panel.gameObject;
-        UIFabrica.Poner(panel.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20), new Vector2(ancho, alto));   // tamaño base
+        UIFabrica.Poner(panel.rectTransform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-24, 20), new Vector2(ancho, altoCompleto));   // tamaño base
         Text titulo = UIFabrica.Texto("Titulo", panel.transform, "CÓMO SE JUEGA", 18, UIFabrica.Oro, TextAnchor.UpperLeft, true);
         UIFabrica.Poner(titulo.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -12), new Vector2(300, 26));
         Text cerrar = UIFabrica.Texto("Cerrar", panel.transform, "[H] ocultar", 16, new Color(0.7f, 0.86f, 0.96f), TextAnchor.UpperRight);
@@ -534,6 +536,8 @@ public class Interfaz : MonoBehaviour
             if (modal != null && modalEsPausa) { CerrarModal(); Time.timeScale = 1f; }
             else if (modal == null && !dialogoAbierto && j.Jugando) Pausa();
         }
+
+        TeclasDeVentanas(j);
 
         // diálogo con efecto máquina de escribir
         if (dialogoAbierto)
@@ -1436,9 +1440,9 @@ public class Interfaz : MonoBehaviour
     {
         "<b>Tu misión</b>\n\nEres la <color=#2b8f8a><b>Dra. Valeria Ríos</b></color>, bióloga. En el río Yuracyacu murieron más de 2 millones de truchas por un derrame de cianuro.\n\nInvestiga qué pasó, consigue pruebas, ayuda al pueblo y <b>sana el río</b> a lo largo de 20 niveles.",
         "<b>Cómo moverte</b>\n\n<b>W A S D</b> o flechas: caminar\n<b>Shift</b>: correr\n<b>Espacio</b>: saltar\n<b>Clic derecho + mouse</b>: girar la cámara\n<b>Rueda del mouse</b>: acercar o alejar\n<b>Esc</b>: pausa",
-        "<b>Tus herramientas</b>\n\n<b>E</b>: hablar con las personas, examinar pistas y recoger Fichas del río.\n<b>F</b> (mantener): escanear el agua, tomar muestras, sacar fotos y construir.\n<b>C</b>: manejar a Chalwa, el dron (cuando estés cerca).",
+        "<b>Tus herramientas</b>\n\n<b>E</b>: hablar con las personas, examinar pistas y recoger Fichas del río.\n<b>F</b> (mantener): escanear el agua, tomar muestras, sacar fotos y construir.\n<b>Q</b>: manejar a Chalwa, el dron (cuando estés cerca).",
         "<b>Cómo no perderte</b>\n\nArriba a la izquierda ves tus <b>objetivos</b>. La <color=#c98a00><b>flecha dorada</b></color> junto a Valeria y el <color=#c98a00><b>faro de luz</b></color> te muestran a dónde ir.\n\nCuando terminas las tareas, llega a la <b>meta</b> para pasar de nivel.",
-        "<b>Peligros</b>\n\nTienes <color=#d9443f><b>3 vidas</b></color> por nivel.\n• Los <b>encapuchados</b> te buscan con linterna: <color=#c98a00>?</color> sospechan, <color=#d9443f>!</color> te persiguen. Escóndete en las casas.\n• Si corres cerca, te escuchan.\n• La <b>niebla de cianuro</b> gasta tu traje: recárgalo en las estaciones azules.",
+        "<b>Peligros</b>\n\nTienes <color=#d9443f><b>3 vidas</b></color> por nivel.\n• Los <b>encapuchados</b> te buscan con linterna: <color=#c98a00>?</color> sospechan, <color=#d9443f>!</color> te persiguen. Escóndete en las casas.\n• Si corres cerca, te escuchan. Agáchate con <b>C</b>: te ven desde menos lejos, y menos aún entre el pasto.\n• Lanza una piedra con <b>G</b> para distraerlos.\n• La <b>niebla de cianuro</b> gasta tu traje: recárgalo en las estaciones azules.",
         "<b>Estrellas y Fichas</b>\n\nCada nivel da hasta <b>3 estrellas</b>:\n1. Terminar el nivel.\n2. No perder ninguna vida.\n3. Encontrar la <color=#c98a00><b>Ficha del río</b></color> (moneda dorada que flota).\n\nLas 20 fichas cuentan datos sobre el caso y el cuidado del agua, y ayudan a conseguir el mejor final.",
     };
 

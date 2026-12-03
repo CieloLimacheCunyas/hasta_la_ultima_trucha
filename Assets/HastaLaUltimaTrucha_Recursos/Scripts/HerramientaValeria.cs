@@ -130,7 +130,7 @@ public class HerramientaValeria : MonoBehaviour
             }
             if (p.tipo == PuntoHerramienta.Tipo.Escanear)
             {
-                if (!conDron) { ui.Ayuda("Pulsa [C] para volar con Chalwa y escanear desde el aire"); return; }
+                if (!conDron) { ui.Ayuda("Pulsa [Q] para volar con Chalwa y escanear desde el aire"); return; }
                 ui.Ayuda("Vuela con Chalwa ENCIMA del estanque con luz dorada (" + Mathf.CeilToInt(d) + " m)");
                 return;
             }

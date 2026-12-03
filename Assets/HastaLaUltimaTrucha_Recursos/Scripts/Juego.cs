@@ -210,6 +210,7 @@ public class Juego : MonoBehaviour
         if (valeria != null && m != null && m.inicio != null)
         {
             valeria.puntoReaparicion = m.inicio;
+            valeria.Preparar();
             valeria.Teletransportar(m.inicio.position + Vector3.up * 0.2f, MirandoA(m.inicio.position, m.meta != null ? m.meta.position : m.inicio.position + Vector3.forward));
         }
         if (kamil != null && valeria != null)
@@ -719,7 +720,7 @@ public class Juego : MonoBehaviour
                 Obj("escanear", "Escanea los 4 estanques con Chalwa", 4)
                     .Lugar("Estanque_1", Punto("Estanque_1")).Lugar("Estanque_2", Punto("Estanque_2"))
                     .Lugar("Estanque_3", Punto("Estanque_3")).Lugar("Estanque_4", Punto("Estanque_4"))
-                    .Pista("Pulsa [C] para volar con Chalwa. Ponte ENCIMA de cada estanque y pulsa [F].");
+                    .Pista("Pulsa [Q] para volar con Chalwa. Ponte ENCIMA de cada estanque y pulsa [F].");
                 break;
             case 3:
                 Obj("atrapar", "¡Atrapa a Ocín, el ladrón de muestras!").Lugar("ocin", ocin != null ? ocin.transform : null)
@@ -733,7 +734,7 @@ public class Juego : MonoBehaviour
                 break;
             case 5:
                 Obj("dron", "Toma el control de Chalwa, el dron").Lugar("on", dron != null ? dron.transform : null)
-                    .Pista("Acércate al dron y pulsa [C].");
+                    .Pista("Acércate al dron y pulsa [Q].");
                 Obj("foto", "Fotografía la tubería oculta con el dron").Lugar("tuberia_dron", Punto("tuberia_dron"))
                     .Pista("Vuela hasta la luz dorada y mantén [F]. Espacio sube, Q baja.");
                 break;
@@ -772,7 +773,7 @@ public class Juego : MonoBehaviour
                 break;
             case 13:
                 Obj("dron", "Toma el control de Chalwa, el dron").Lugar("on", dron != null ? dron.transform : null)
-                    .Pista("Acércate al dron y pulsa [C].");
+                    .Pista("Acércate al dron y pulsa [Q].");
                 Obj("foto", "Fotografía desde el aire: bidones, oficina y camiones", 3)
                     .Lugar("cielo_1", Punto("cielo_1")).Lugar("cielo_2", Punto("cielo_2")).Lugar("cielo_3", Punto("cielo_3"))
                     .Pista("Vuela hasta cada luz dorada y mantén [F]. No te alejes mucho: Chalwa pierde la señal.");
@@ -911,7 +912,7 @@ public class Juego : MonoBehaviour
             if (Nivel == 2 && siguiente.tipo == "escanear" && dron != null && valeria != null)
             {
                 dron.dueno = valeria.transform;   // Remy le presta a Chalwa
-                ui.Aviso("Remy te presta a Chalwa. Pulsa [C] para volar con él.", UIFabrica.Turquesa);
+                ui.Aviso("Remy te presta a Chalwa. Pulsa [Q] para volar con él.", UIFabrica.Turquesa);
             }
         }
         if (Actual == null)
