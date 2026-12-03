@@ -15,6 +15,7 @@ public class ModeloAnimado : MonoBehaviour
     float sueloPie, fase, velocidad, escaneo, abajo, azar, giro, rumbo;
     Vector3 ultima;
     bool esValeria;
+    SkinnedMeshRenderer cuerpo;
 
     /// Otros scripts (por ejemplo, agacharse) la usan para bajar el cuerpo.
     public bool Agachado { get; set; }
@@ -78,6 +79,7 @@ public class ModeloAnimado : MonoBehaviour
     void Preparar(Transform modelo)
     {
         VolverAPoseT(modelo);
+        cuerpo = modelo.GetComponentInChildren<SkinnedMeshRenderer>(true);
         Quaternion inv = Quaternion.Inverse(transform.rotation);
         foreach (Transform t in modelo.GetComponentsInChildren<Transform>(true))
             huesos[t.name] = new Hueso { t = t, pose = inv * t.rotation };
@@ -136,6 +138,7 @@ public class ModeloAnimado : MonoBehaviour
         escaneo = Mathf.MoveTowards(escaneo, mira ? 1f : 0f, dt * 5f);
         abajo = Mathf.MoveTowards(abajo, Agachado ? 1f : 0f, dt * 4f);
         // cada ciclo son dos pasos: más largos mientras más rápido va
+        if (cuerpo != null && !cuerpo.isVisible) return;   // nadie lo está viendo: no gasta tiempo en animarse
         fase += velocidad / Mathf.Lerp(1.3f, 2.9f, velocidad / 8f) * Mathf.PI * 2f * dt;
         Posar(velocidad, fase, escaneo, abajo);
     }

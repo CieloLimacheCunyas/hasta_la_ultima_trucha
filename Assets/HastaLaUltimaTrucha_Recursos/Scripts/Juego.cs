@@ -221,6 +221,7 @@ public class Juego : MonoBehaviour
         if (camara != null && valeria != null) camara.CambiarObjetivo(valeria.transform, 4.1f, 1.5f);
         Musica(n == 2 ? musTriste : (n == 3 || n >= 7 && n <= 9 || n == 12 || n == 14 || n == 16) ? musTension : (n == 10 || n == 18 || n == 20) ? musFinal : musExploracion);
         PrepararCena(n);
+        Fusion.PonerDistancias();
         // las chacritas de donde sale la comida de la pachamanca (se quedan en el valle)
         if (MundoVivo.I != null)
             for (int i = 1; i <= 4; i++)

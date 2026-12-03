@@ -140,6 +140,38 @@ public static class ZonasNuevas
             if (f.sharedMesh.isReadable) lista.Add(new CombineInstance { mesh = f.sharedMesh, transform = sitio * f.transform.localToWorldMatrix });
     }
 
+    /// Cambia los árboles por alisos y eucaliptos, agrupados por zona para que se dibujen rápido.
+    /// Los troncos conservan su choque. Devuelve false si faltan los modelos.
+    public static bool Arboles(Transform raiz)
+    {
+        if (Resources.Load<GameObject>("Modelos/Rio/aliso") == null) return false;
+        const float Zona = 65f;
+        var az = new System.Random(19);
+        float R(float a, float b) => a + (float)az.NextDouble() * (b - a);
+        Color[] tonos = { Color.white, new Color(0.84f, 0.95f, 0.8f), new Color(1f, 0.96f, 0.72f) };
+        var grupos = new Dictionary<string, List<CombineInstance>>();
+        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        {
+            if (!t.name.StartsWith("Arbol") || t.Find("Tronco") == null) continue;
+            foreach (MeshRenderer r in t.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
+            string clave = Mathf.FloorToInt(t.position.x / Zona) + "_" + Mathf.FloorToInt(t.position.z / Zona) + "_" + az.Next(0, tonos.Length);
+            if (!grupos.TryGetValue(clave, out List<CombineInstance> lista)) grupos[clave] = lista = new List<CombineInstance>();
+            GameObject pref = Resources.Load<GameObject>("Modelos/Rio/" + (R(0f, 1f) < 0.3f ? "eucalipto" : "aliso"));
+            Matrix4x4 sitio = Matrix4x4.TRS(new Vector3(t.position.x, Suelo(t.position.x, t.position.z) - 0.15f, t.position.z), Quaternion.Euler(0f, R(0f, 360f), 0f), new Vector3(1f, R(0.9f, 1.15f), 1f) * R(0.9f, 1.4f));
+            foreach (MeshFilter f in pref.GetComponentsInChildren<MeshFilter>())
+                if (f.sharedMesh.isReadable) lista.Add(new CombineInstance { mesh = f.sharedMesh, transform = sitio * f.transform.localToWorldMatrix });
+        }
+        foreach (var g in grupos)
+        {
+            int antes = raiz.childCount;
+            Juntar("Bosque", g.Value, 400, raiz);
+            Color c = tonos[int.Parse(g.Key.Substring(g.Key.LastIndexOf('_') + 1))];
+            if (!pinturas.TryGetValue("Bosque" + c, out Material m) || m == null) { m = new Material(Pintura("Rio")); m.SetColor("_BaseColor", c); pinturas["Bosque" + c] = m; }
+            for (int i = antes; i < raiz.childCount; i++) raiz.GetChild(i).GetComponent<MeshRenderer>().sharedMaterial = m;
+        }
+        return true;
+    }
+
     static void Juntar(string nombre, List<CombineInstance> lista, int porZona, Transform raiz)
     {
         for (int i = 0; i < lista.Count; i += porZona)

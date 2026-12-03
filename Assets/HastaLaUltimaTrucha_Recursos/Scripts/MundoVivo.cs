@@ -110,6 +110,11 @@ public class MundoVivo : MonoBehaviour
         farolMenu.type = LightType.Point; farolMenu.range = 9f; farolMenu.intensity = 0f;
         farolMenu.color = new Color(1f, 0.72f, 0.4f); farolMenu.shadows = LightShadows.None;
 
+        // rendimiento: cada animal se dibuja en pocas piezas y lo pequeño que está lejos no se dibuja
+        foreach (Alpaca a in alpacas) Fusion.Animal(a.t, a.cuello, a.patas0, a.patas1, a.patas2, a.patas3);
+        foreach (Bandada b in bandadas) foreach (Ave a in b.aves) Fusion.Animal(a.t, a.alaI, a.alaD);
+        Fusion.PonerDistancias();
+
         Random.state = antes;
         listo = true;
     }
@@ -417,6 +422,7 @@ public class MundoVivo : MonoBehaviour
     // =====================================================================
     void MejorarArboles()
     {
+        if (ZonasNuevas.Arboles(transform)) return;
         Mesh[] nubes = { Formas.Bulto(2, 0.22f, 11), Formas.Bulto(2, 0.26f, 23), Formas.Bulto(2, 0.2f, 37) };
         Color[] verdes =
         {
@@ -527,7 +533,8 @@ public class MundoVivo : MonoBehaviour
 
             mf = r.GetComponent<MeshFilter>();
             Mesh orig = mf != null ? mf.sharedMesh : null;
-            if (orig != null && orig.isReadable && orig.vertexCount > 40 && orig.vertexCount < 12000)
+            // el agua nueva ya se mueve en la tarjeta gráfica: no hace falta mover la malla
+            if (nuevo == null && orig != null && orig.isReadable && orig.vertexCount > 40 && orig.vertexCount < 12000)
             {
                 malla = UnityEngine.Object.Instantiate(orig);
                 mf.sharedMesh = malla;
@@ -611,16 +618,17 @@ public class MundoVivo : MonoBehaviour
                     pp.y -= tp.hundir * esc.y;
                     int ci = Random.Range(0, tp.colores.Length);
                     int mi = Random.Range(0, tp.mallas.Length);
-                    string clave = tp.nombre + "_" + ci + "_" + mi + "_" + Mathf.FloorToInt(pp.x / Zona) + "_" + Mathf.FloorToInt(pp.z / Zona);
+                    bool unir = Fusion.Pintura != null;      // todos los colores de una zona se dibujan juntos
+                    string clave = tp.nombre + (unir ? "" : "_" + ci + "_" + mi) + "_" + Mathf.FloorToInt(pp.x / Zona) + "_" + Mathf.FloorToInt(pp.z / Zona);
                     if (!grupos.TryGetValue(clave, out List<CombineInstance> lista))
                     {
                         lista = new List<CombineInstance>(); grupos[clave] = lista;
-                        mats[clave] = Mat(tp.colores[ci], tp.nombre == "Roca" ? 0.25f : 0.08f);
+                        mats[clave] = unir ? Fusion.Pintura : Mat(tp.colores[ci], tp.nombre == "Roca" ? 0.25f : 0.08f);
                         sombras[clave] = tp.sombra;
                     }
                     lista.Add(new CombineInstance
                     {
-                        mesh = tp.mallas[mi],
+                        mesh = unir ? Fusion.Tenida(tp.mallas[mi], tp.colores[ci]) : tp.mallas[mi],
                         transform = Matrix4x4.TRS(pp, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), esc)
                     });
                     puestos++;
@@ -633,9 +641,10 @@ public class MundoVivo : MonoBehaviour
         foreach (var g in grupos)
         {
             List<CombineInstance> lista = g.Value;
-            for (int i = 0; i < lista.Count; i += 120)
+            int lote = Fusion.Pintura != null ? 900 : 120;
+            for (int i = 0; i < lista.Count; i += lote)
             {
-                int n = Mathf.Min(120, lista.Count - i);
+                int n = Mathf.Min(lote, lista.Count - i);
                 Mesh m = new Mesh { name = g.Key };
                 m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 m.CombineMeshes(lista.GetRange(i, n).ToArray(), true, true);
