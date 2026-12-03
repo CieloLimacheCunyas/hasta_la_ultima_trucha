@@ -234,7 +234,7 @@ public static class DatosJuego
     {
         new Prueba("pista_bidones", "Fotos de los bidones", "Bidones de cianuro de sodio en el campamento minero.", true),
         new Prueba("pista_tuberia", "Foto de la tubería", "La tubería que lleva el agua de la poza de cianuro al río.", true),
-        new Prueba("pista_libro_cuentas", "Libro de cuentas", "Pagos del Consorcio Villap al Lic. Rodrigo Juvall.", true),
+        new Prueba("pista_libro_cuentas", "Libro de cuentas", "Pagos del Consorcio Andino Aurora al Lic. Rodrigo Juvall.", true),
         new Prueba("rumor", "Rumor de la plaza", "Alguien dijo que fue un vecino envidioso.", false),
         new Prueba("trucha_sana", "Foto de una trucha sana", "Una trucha de otro río, sin relación con el caso.", false),
         new Prueba("carta", "Carta anónima", "Una carta sin firma que acusa a la radio.", false),
@@ -260,7 +260,7 @@ public static class DatosJuego
 
     public static readonly string[] TextosFinales =
     {
-        "La Fiscal Elena Armey acepta todas las pruebas y los testigos del pueblo. El Consorcio Villap es denunciado y el Lic. Rodrigo Juvall pierde su cargo.\n\nCon la totora y los filtros, el Yuracyacu vuelve a correr limpio. Un año después, Juanita ve la primera trucha saltar en el río.",
+        "La Fiscal Elena Armey acepta todas las pruebas y los testigos del pueblo. El Consorcio Andino Aurora es denunciado y el Lic. Rodrigo Juvall pierde su cargo.\n\nCon la totora y los filtros, el Yuracyacu vuelve a correr limpio. Un año después, Juanita ve la primera trucha saltar en el río.",
         "La Fiscal abre una investigación, pero faltan pruebas para culpar a todos. El río mejora poco a poco.\n\nLa comunidad sigue vigilando: la herida empieza a cerrar, aunque no del todo.",
         "Sin pruebas firmes, el caso se archiva. El agua sigue prohibida y nadie responde por el daño.\n\nPero Valeria no se rinde: vuelve a la cabecera del río a buscar la verdad. (Intenta conseguir mejores pruebas.)",
     };

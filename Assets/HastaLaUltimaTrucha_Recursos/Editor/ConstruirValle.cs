@@ -420,7 +420,7 @@ public static class ConstruirValle
         PL(PrimitiveType.Cube, "Escritorio_Base", oficina, new Vector3(0f, 0.4f, -1.6f), new Vector3(2.2f, 0.8f, 0.9f), madera);
         PL(PrimitiveType.Cube, "Silla", oficina, new Vector3(0f, 0.5f, -2.4f), new Vector3(0.6f, 1f, 0.6f), madera);
         GameObject lib = PL(PrimitiveType.Cube, "Libro_de_Cuentas", oficina, new Vector3(0.4f, 0.9f, -1.5f), new Vector3(0.5f, 0.08f, 0.35f), libro, default(Vector3), true);
-        Pista(lib, "pista_libro_cuentas", "Libro de cuentas", "Registro de pagos del Consorcio Villap al Lic. Rodrigo Juvall. ¡Es la prueba que lo conecta con la mina!");
+        Pista(lib, "pista_libro_cuentas", "Libro de cuentas", "Registro de pagos del Consorcio Andino Aurora al Lic. Rodrigo Juvall. ¡Es la prueba que lo conecta con la mina!");
         PL(PrimitiveType.Cube, "Papeles", oficina, new Vector3(-0.6f, 0.86f, -1.5f), new Vector3(0.5f, 0.02f, 0.4f), papel, new Vector3(0, 15f, 0), false);
         PL(PrimitiveType.Cube, "Mapa_Mina", oficina, new Vector3(-tam.x / 2 + 0.2f, 2f, 0f), new Vector3(0.04f, 1.2f, 1.8f), papel, default(Vector3), false);
         PL(PrimitiveType.Cube, "Caja_Fuerte", oficina, new Vector3(tam.x / 2 - 0.7f, 0.5f, -tam.z / 2 + 0.7f), new Vector3(0.8f, 1f, 0.8f), metal);
