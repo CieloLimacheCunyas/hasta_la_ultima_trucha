@@ -45,6 +45,36 @@ public class ModeloAnimado : MonoBehaviour
         return true;
     }
 
+    // nombre del personaje en la escena → modelos posibles (usa el primero que exista)
+    static readonly string[,] Vecinos =
+    {
+        { "Rosa", "rosa" }, { "Teodoro", "teodoro" }, { "Remy", "remy" }, { "Marco", "marco" }, { "Juanita", "juanita" },
+        { "Tuerto", "tuerto" }, { "Maruja", "maruja,rosa" }, { "Hilario", "hilario,aldeano" }, { "Lucho", "lucho,aldeano" },
+        { "Fiscal", "fiscal" }, { "Juvall", "juvall" }, { "Encapuchado", "encapuchado" },
+        { "Aldean", "aldeano" }, { "aldeano", "aldeano" },
+    };
+
+    /// Cambia a todos los vecinos del valle. Quien no tenga modelo nuevo se queda como estaba.
+    public static void PonerVecinos()
+    {
+        foreach (AnimacionSimple a in FindObjectsByType<AnimacionSimple>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (a.GetComponentInParent<ModeloAnimado>(true) != null) continue;
+            bool persona = false;
+            foreach (Transform t in a.GetComponentsInChildren<Transform>(true)) if (t.name == "Pierna_D") { persona = true; break; }
+            if (!persona) continue;
+            string nombre = "";
+            for (Transform t = a.transform; t != null && t.name != "Zonas_del_Valle"; t = t.parent) nombre += t.name + "/";
+            bool puesto = false;
+            for (int i = 0; i < Vecinos.GetLength(0) && !puesto; i++)
+            {
+                if (!nombre.Contains(Vecinos[i, 0])) continue;
+                foreach (string m in Vecinos[i, 1].Split(',')) if (Poner(a.gameObject, m)) { puesto = true; break; }
+                break;
+            }
+        }
+    }
+
     void Preparar(Transform modelo)
     {
         VolverAPoseT(modelo);

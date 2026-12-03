@@ -100,6 +100,7 @@ public class MundoVivo : MonoBehaviour
             if (!g.name.Contains("Tuerto")) ModeloAnimado.Poner(g.gameObject, "encapuchado");
         foreach (HuirDelJugador h in FindObjectsByType<HuirDelJugador>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             ModeloAnimado.Poner(h.gameObject, "encapuchado");
+        ModeloAnimado.PonerVecinos();
         try { PostProceso(); } catch (System.Exception e) { Debug.LogWarning("Post-proceso: " + e.Message); }
         GameObject f = new GameObject("Farol_Menu");
         farolMenu = f.AddComponent<Light>();
