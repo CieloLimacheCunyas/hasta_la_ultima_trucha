@@ -74,6 +74,7 @@ public class MundoVivo : MonoBehaviour
         if (hayCuarto)
             foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (t != null && t.name == "Trucha_Muerta" && cuarto.Contains(t.position)) t.gameObject.SetActive(false);
+        try { ModeloPiezas.PonerTodos(); } catch (System.Exception e) { Debug.LogWarning("Animales: " + e.Message); }
         BuscarAnclas();
         MarcarAgua();
         BuscarCapaCamino();
@@ -688,7 +689,7 @@ public class MundoVivo : MonoBehaviour
         foreach (NadarTrucha n in FindObjectsByType<NadarTrucha>(FindObjectsInactive.Include, FindObjectsSortMode.None)) return n.gameObject;
         GameObject muerta = null;
         foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            if (t.name.ToLower().Contains("trucha") && t.Find("Cuerpo") != null)
+            if (t.name.ToLower().Contains("trucha") && BuscarHijo(t, "Cuerpo") != null && t.parent != null && !t.name.StartsWith("Modelo_"))
             {
                 if (!t.name.Contains("Muerta")) return t.gameObject;
                 if (muerta == null) muerta = t.gameObject;
