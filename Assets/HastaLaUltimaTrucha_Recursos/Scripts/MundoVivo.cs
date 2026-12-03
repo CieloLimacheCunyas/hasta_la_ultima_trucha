@@ -60,6 +60,7 @@ public class MundoVivo : MonoBehaviour
         terreno = Terrain.activeTerrain;
         tPos = terreno.transform.position;
         tTam = terreno.terrainData.size;
+        terreno.heightmapPixelError = 2f;   // las rocas y árboles lejanos no flotan
         plantilla = BuscarPlantilla();
         Random.State antes = Random.state;
         Random.InitState(1234);            // el valle se ve igual cada vez que juegas
@@ -93,6 +94,12 @@ public class MundoVivo : MonoBehaviour
         try { CrearBichos(); } catch (System.Exception e) { Debug.LogWarning("Bichos: " + e.Message); }
         try { CrearMisterio(); } catch (System.Exception e) { Debug.LogWarning("Misterio: " + e.Message); }
 
+        try { gameObject.AddComponent<PastoVivo>().Iniciar(this, terreno); } catch (System.Exception e) { Debug.LogWarning("Pasto: " + e.Message); }
+        if (JugadorValeria.Instancia != null) ModeloAnimado.Poner(JugadorValeria.Instancia.gameObject, "valeria");
+        foreach (GuardiaVigia g in FindObjectsByType<GuardiaVigia>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (!g.name.Contains("Tuerto")) ModeloAnimado.Poner(g.gameObject, "encapuchado");
+        foreach (HuirDelJugador h in FindObjectsByType<HuirDelJugador>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            ModeloAnimado.Poner(h.gameObject, "encapuchado");
         try { PostProceso(); } catch (System.Exception e) { Debug.LogWarning("Post-proceso: " + e.Message); }
         GameObject f = new GameObject("Farol_Menu");
         farolMenu = f.AddComponent<Light>();
@@ -364,7 +371,7 @@ public class MundoVivo : MonoBehaviour
         punto = Vector3.zero;
         if (!DentroTerreno(x, z, 6f)) return false;
         if (Pendiente(x, z) > maxPendiente) return false;
-        if (HayAgua(x, z) || EsCamino(x, z)) return false;
+        if (HayAgua(x, z) || EsCamino(x, z) || PuebloNuevo.EnPlaza(x, z)) return false;
         float y = Altura(x, z);
         punto = new Vector3(x, y, z);
         foreach (Collider c in Physics.OverlapSphere(punto + Vector3.up * (radio + 0.2f), radio, ~0, QueryTriggerInteraction.Ignore))
@@ -474,7 +481,10 @@ public class MundoVivo : MonoBehaviour
 
         public AguaViva(Renderer r, Texture2D ondas, Texture2D relieve)
         {
-            m = r.material;   // copia propia
+            // el río que se sana ya tiene su propia copia: hay que usar esa para que cambie de color
+            m = r.GetComponent<RioQueSeSana>() != null ? r.sharedMaterial : r.material;
+            Shader nuevo = Resources.Load<Shader>("Agua");
+            if (nuevo != null && nuevo.isSupported) { m.shader = nuevo; m.renderQueue = -1; }
             Bounds b = r.bounds;
             rio = b.size.x > 40f || b.size.z > 40f;
             dir = b.size.x > b.size.z ? new Vector2(1f, 0.15f) : new Vector2(0.15f, 1f);
@@ -1412,7 +1422,7 @@ public class MundoVivo : MonoBehaviour
         if (Juego.I != null && Juego.I.sol != null)
         {
             Juego.I.sol.shadows = LightShadows.Soft;
-            Juego.I.sol.shadowStrength = 0.85f;
+            Juego.I.sol.shadowStrength = 0.75f;
         }
 
         GameObject g = new GameObject("PostProceso_Cine");
