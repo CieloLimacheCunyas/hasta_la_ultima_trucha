@@ -229,8 +229,8 @@ public static class UIFabrica
     }
 
     // Colores "Misterio nocturno"
-    public static readonly Color NocheProfunda = new Color(0.05f, 0.055f, 0.14f);
-    public static readonly Color Violeta = new Color(0.55f, 0.42f, 1f);
+    public static readonly Color NocheProfunda = new Color(0.03f, 0.09f, 0.15f);
+    public static readonly Color Violeta = new Color(0.2f, 0.5f, 0.72f)   /* azul OEFA claro */;
 
     /// Tarjeta nocturna: fondo azul noche casi sólido (para que las letras se lean
     /// sobre el pasto y el cielo), borde violeta, brillo suave arriba y sombra.
