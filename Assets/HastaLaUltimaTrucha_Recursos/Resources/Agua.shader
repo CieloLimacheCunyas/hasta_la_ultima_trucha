@@ -64,7 +64,7 @@ Shader "Trucha/Agua"
                 c = lerp(c, cielo, fres * 0.45);
 
                 float3 H = normalize(sol.direction + Vd);
-                c += sol.color * pow(saturate(dot(N, H)), 260) * 1.6 * sol.shadowAttenuation;
+                c += sol.color * pow(saturate(dot(N, H)), 180) * 0.7 * sol.shadowAttenuation;
 
                 float borde = 1 - smoothstep(0.02, 0.4, prof + r.x * 0.22 + 0.06 * sin(t * 1.4 + p.x * 0.8 + p.y));
                 float esp = saturate(borde) * _Espuma;

@@ -78,6 +78,8 @@ public class MundoVivo : MonoBehaviour
         BuscarAnclas();
         MarcarAgua();
         BuscarCapaCamino();
+        SuavizarNiebla();
+        try { ZonasNuevas.Rio(this); } catch (System.Exception e) { Debug.LogWarning("Río: " + e.Message); }
         yield return null;
         try { MejorarArboles(); } catch (System.Exception e) { Debug.LogWarning("Árboles: " + e.Message); }
         yield return null;
@@ -110,6 +112,24 @@ public class MundoVivo : MonoBehaviour
 
         Random.state = antes;
         listo = true;
+    }
+
+    /// La niebla de cianuro: verde y translúcida, sin verse fosforescente.
+    static void SuavizarNiebla()
+    {
+        GameObject n = GameObject.Find("Niebla_Cianuro");
+        if (n == null) return;
+        foreach (ParticleSystem p in n.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            ParticleSystem.MainModule m = p.main;
+            m.startColor = new Color(0.5f, 0.82f, 0.34f, 0.2f);
+            ParticleSystem.ColorOverLifetimeModule c = p.colorOverLifetime;
+            Gradient g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            c.enabled = true; c.color = g;
+            p.Clear(); p.Play();
+        }
     }
 
     // =====================================================================
