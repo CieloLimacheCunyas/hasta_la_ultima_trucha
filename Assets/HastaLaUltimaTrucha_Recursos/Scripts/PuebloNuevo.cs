@@ -30,7 +30,8 @@ public static class PuebloNuevo
     {
         Material m = new Material(molde);
         if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
-        if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
+        if (m.HasProperty("_BaseMap")) { m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero); }
+        if (m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); }
         m.SetColor("_BaseColor", c);
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", liso);
         return m;

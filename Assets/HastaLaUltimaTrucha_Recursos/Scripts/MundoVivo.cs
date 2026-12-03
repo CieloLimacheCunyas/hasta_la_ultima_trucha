@@ -172,6 +172,9 @@ public class MundoVivo : MonoBehaviour
         m = plantilla != null ? new Material(plantilla) : new Material(s);
         if (s != null && plantilla == null) m.shader = s;
         if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null);
+        // la plantilla puede traer la textura repetida o con relieve: se empieza de cero
+        if (m.HasProperty("_BaseMap")) { m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero); }
+        if (m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP"); }
         m.SetColor("_BaseColor", c);
         if (m.HasProperty("_Color")) m.SetColor("_Color", c);
         if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", liso);
