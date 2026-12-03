@@ -64,6 +64,7 @@ public static class PuebloNuevo
         Camioneta(zonas);
         Plaza();
         Banderines(casas);
+        ZonasNuevas.Mina(zonas, raiz);
         Physics.SyncTransforms();
         listo = true;
     }

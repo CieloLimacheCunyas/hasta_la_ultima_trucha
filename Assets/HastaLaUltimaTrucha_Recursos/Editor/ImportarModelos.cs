@@ -5,7 +5,7 @@ using UnityEngine;
 
 public class ImportarModelos : AssetPostprocessor
 {
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 3;
 
     bool EsModelo => assetPath.Contains("/Resources/Modelos/");
 
@@ -15,6 +15,7 @@ public class ImportarModelos : AssetPostprocessor
         ModelImporter m = (ModelImporter)assetImporter;
         m.animationType = ModelImporterAnimationType.Legacy;
         m.importAnimation = false;   // las animaciones las hace ModeloAnimado
+        m.isReadable = assetPath.Contains("/Rio/");   // se juntan al dar Play
         m.importCameras = false; m.importLights = false;
         m.materialImportMode = ModelImporterMaterialImportMode.None;
     }
