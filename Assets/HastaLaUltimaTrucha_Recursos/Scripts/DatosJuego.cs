@@ -280,7 +280,7 @@ public static class DatosJuego
     };
 
     // ---------- Diálogos según el nivel ----------
-    // Las páginas que empiezan con "V:" las dice la Dra. Valeria Kunya.
+    // Las páginas que empiezan con "V:" las dice la Dra. Valeria Ríos.
     public const string RespuestaValeria = "V:Gracias. Haré todo lo posible por salvar el río.";
 
     /// Devuelve la conversación de un personaje en este nivel (o null para usar su saludo normal).
@@ -291,7 +291,7 @@ public static class DatosJuego
         switch (nivel)
         {
             case 1:
-                if (Es("Rosa")) return new[] { "¡Doctora Kunya! Qué alivio que llegó.", "V:Vine apenas supe lo del río. ¿Qué vio usted, Mama Rosa?", "La noche antes de que murieran las truchas, una niebla verde bajó del cerro. Le saqué fotos.", "V:Esas fotos pueden ser una prueba muy importante. ¿Quién conoce bien los caminos del cerro?", "Taita Teodoro. Búsquelo en su casa, al otro lado de la plaza." };
+                if (Es("Rosa")) return new[] { "¡Doctora Ríos! Qué alivio que llegó.", "V:Vine apenas supe lo del río. ¿Qué vio usted, Mama Rosa?", "La noche antes de que murieran las truchas, una niebla verde bajó del cerro. Le saqué fotos.", "V:Esas fotos pueden ser una prueba muy importante. ¿Quién conoce bien los caminos del cerro?", "Taita Teodoro. Búsquelo en su casa, al otro lado de la plaza." };
                 if (Es("Teodoro")) return new[] { "Hija, bienvenida a Pariahuanca.", "V:Taita, Mama Rosa dice que usted conoce los caminos hacia la cabecera del río.", "Así es. En mi casa guardo un mapa de los caminos antiguos. Míralo bien.", "V:Gracias, Taita. Lo revisaré ahora mismo.", "Ten cuidado, hija: allá arriba hay gente que no quiere que nadie se acerque." };
                 if (Es("Juanita")) return new[] { "¿Usted va a curar el río, doctora?", "V:Voy a intentarlo con todas mis fuerzas, Juanita.", "Mi papá dice que las truchas no van a volver... yo creo que sí.", "V:Yo también lo creo. Y tú me vas a ayudar a cuidarlas." };
                 break;
@@ -324,7 +324,7 @@ public static class DatosJuego
                 if (Es("Marco")) return new[] { "¡Sonó la alarma!", "V:¡Marco, corre al bosque! ¡Yo te sigo!" };
                 break;
             case 10:
-                if (Es("Fiscal")) return new[] { "Doctora Kunya, primero sane el río.", "V:Lo haré: barrera, canal, filtro y totora.", "Luego venga y presente sus pruebas ante la comunidad." };
+                if (Es("Fiscal")) return new[] { "Doctora Ríos, primero sane el río.", "V:Lo haré: barrera, canal, filtro y totora.", "Luego venga y presente sus pruebas ante la comunidad." };
                 if (Es("Juanita")) return new[] { "¡Mire, doctora! El agua ya no huele feo.", "V:Es gracias a todos, Juanita. El río se está sanando." };
                 if (Es("Hilario")) return new[] { "Plantar totora en las orillas... ¡qué buena idea, doctora!", "V:La totora filtra el agua y protege las orillas, Don Hilario." };
                 break;
@@ -362,7 +362,7 @@ public static class DatosJuego
                 if (Es("Teodoro")) return new[] { "Hija, llevo 70 años mirando este río. Nunca lo vi tan herido.", "V:Taita, cuénteselo a la fiscal. Usted es la memoria del Yuracyacu.", "Lo haré. Por mis nietos." };
                 if (Es("Juanita")) return new[] { "¡Yo también quiero hablar en la audiencia!", "V:Cuéntales lo de tu mural, Juanita. Los niños también defienden el río." };
                 if (Es("Hilario")) return new[] { "Mis paltas ya se riegan con agua limpia, doctora.", "V:Cuénteselo a la fiscal, Don Hilario. Eso también es una prueba." };
-                if (Es("Fiscal")) return new[] { "Doctora Kunya, la audiencia final empieza pronto.", "V:Estoy reuniendo a mis testigos, fiscal.", "Tráigalos y luego venga con sus pruebas." };
+                if (Es("Fiscal")) return new[] { "Doctora Ríos, la audiencia final empieza pronto.", "V:Estoy reuniendo a mis testigos, fiscal.", "Tráigalos y luego venga con sus pruebas." };
                 break;
             case 19:
                 if (Es("Rosa")) return new[] { "¡Doctorcita! Vamos a hacer una pachamanca para todo el pueblo.", "V:¡Qué alegría, Mama Rosa! ¿Cómo la ayudo?", "Traiga papas, choclos y habas de las chacras, y leña para las piedras calientes.", "V:¡Voy volando! Luego invito a los vecinos.", "Invite a Don Hilario, a Lucho y a Taita Teodoro. ¡Nadie se puede quedar sin comer!" };
@@ -379,7 +379,7 @@ public static class DatosJuego
                 if (Es("Hilario")) return new[] { "Pruebe estas paltas, doctora. Crecieron con agua limpia.", "V:¡Deliciosas, Don Hilario!" };
                 if (Es("Lucho")) return new[] { "Esta noche la radio solo pone huaynos. ¡A celebrar!", "V:¡Que suene la música, Lucho!" };
                 if (Es("Marco")) return new[] { "Doctora, el bosque está tranquilo. Los vigías se fueron.", "V:Gracias por guiarme, Marco. Fuiste muy valiente." };
-                if (Es("Fiscal")) return new[] { "Doctora Kunya, el caso queda en manos de la justicia. Gracias por su trabajo.", "V:Gracias a usted, fiscal, por escuchar al pueblo." };
+                if (Es("Fiscal")) return new[] { "Doctora Ríos, el caso queda en manos de la justicia. Gracias por su trabajo.", "V:Gracias a usted, fiscal, por escuchar al pueblo." };
                 break;
         }
         return null;

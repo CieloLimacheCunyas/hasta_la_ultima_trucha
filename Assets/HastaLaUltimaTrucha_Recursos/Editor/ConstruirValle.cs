@@ -564,7 +564,7 @@ public static class ConstruirValle
         Personaje("Doña Maruja Mioné", pers, Dentro(casaMaruja, new Vector3(1.6f, 0.1f, 1.2f)), new Color(0.3f, 0.6f, 0.35f), "Mi estanque quedó lleno de peces muertos. ¿Me ayuda a limpiarlo?");
         Personaje("Don Hilario Achimel", pers, Dentro(casaHilario, new Vector3(1.6f, 0.1f, 1.2f)), new Color(0.3f, 0.45f, 0.75f), "Si el veneno llega a mis paltas, perdemos toda la cosecha.");
         Personaje("Lucho \"La Voz del pueblo\"", pers, Dentro(radio, new Vector3(-1.2f, 0.1f, 0.8f)), new Color(0.9f, 0.3f, 0.2f), "Aquí Radio Pariahuanca. Doctora, ¿qué le dice al pueblo?");
-        Personaje("Fiscal Elena Armey", pers, Dentro(localComunal, new Vector3(-1.4f, 0.1f, -4.9f)), new Color(0.12f, 0.2f, 0.4f), "Doctora Kunya, presente sus pruebas ante la comunidad.");
+        Personaje("Fiscal Elena Armey", pers, Dentro(localComunal, new Vector3(-1.4f, 0.1f, -4.9f)), new Color(0.12f, 0.2f, 0.4f), "Doctora Ríos, presente sus pruebas ante la comunidad.");
         Personaje("Ing. Remy Villa", pers, Mundo(t, Piscigranja) + new Vector3(-10f, 0f, 8f), new Color(0.2f, 0.5f, 0.85f), "Traje el analizador de la ANA. Tomemos muestras de los estanques.");
         Personaje("Marco Inko", pers, Mundo(t, new Vector2(0.42f, 0.52f)), new Color(0.3f, 0.65f, 0.3f), "¡Yo conozco el monte! Le muestro el camino al campamento.");
         Personaje("Juanita Konni", pers, Mundo(t, Pueblo) + new Vector3(-3f, 0f, 4f), new Color(0.98f, 0.8f, 0.2f), "¿Las truchas van a volver, doctora?");

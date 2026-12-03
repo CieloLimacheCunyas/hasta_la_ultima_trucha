@@ -1,4 +1,4 @@
-// Hasta la Última Trucha – Control de la Dra. Valeria Kunya.
+// Hasta la Última Trucha – Control de la Dra. Valeria Ríos.
 // WASD o flechas: caminar · Shift: correr · Espacio: saltar · E: hablar / examinar / recoger
 // Clic derecho + mouse: girar la cámara · Rueda: acercar / alejar
 using System.Collections;

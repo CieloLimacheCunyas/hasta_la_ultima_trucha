@@ -32611,7 +32611,7 @@ MonoBehaviour:
   tipo: 2
   id: dialogo_Personaje_Fiscal_Elena_Armey
   titulo: Fiscal Elena Armey
-  texto: Doctora Kunya, presente sus pruebas ante la comunidad.
+  texto: "Doctora R\xEDos, presente sus pruebas ante la comunidad."
   personaje: Fiscal Elena Armey
   flotar: 0
   usado: 0
