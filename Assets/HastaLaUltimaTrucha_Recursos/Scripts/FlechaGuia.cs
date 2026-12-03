@@ -32,7 +32,7 @@ public class FlechaGuia : MonoBehaviour
         distancia = d.AddComponent<TextMesh>();
         Font fu = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         distancia.font = fu; d.GetComponent<MeshRenderer>().sharedMaterial = fu.material;
-        distancia.fontSize = 64; distancia.characterSize = 0.03f; distancia.anchor = TextAnchor.LowerCenter;
+        distancia.fontSize = 64; distancia.characterSize = 0.02f; distancia.anchor = TextAnchor.LowerCenter;
         distancia.alignment = TextAlignment.Center; distancia.fontStyle = FontStyle.Bold;
         distancia.color = new Color(1f, 0.86f, 0.35f);
         dron = FindAnyObjectByType<DronChalwa>();
@@ -106,7 +106,10 @@ public class FlechaGuia : MonoBehaviour
         float sube = Mathf.Sin(Time.time * 4f) * 0.05f;
         // flota a la altura de la cintura de Valeria: nunca se hunde en el agua
         float sube2 = Mathf.Sin(Time.time * 4f) * 0.08f;
-        flecha.position = origen.position + dir * (conDron ? 1.6f : 1.25f) + Vector3.up * ((conDron ? -0.2f : 1.05f) + sube2);
+        flecha.position = origen.position + dir * (conDron ? 1.6f : 1.7f) + Vector3.up * ((conDron ? -0.2f : 0.45f) + sube2);
+        // si el objetivo está justo adelante, la flecha se corre a un lado para no quedar detrás de Valeria
+        Camera cf = Camera.main;
+        if (!conDron && cf != null) flecha.position += Vector3.ProjectOnPlane(cf.transform.right, Vector3.up).normalized * 0.95f * Mathf.Clamp01(Vector3.Dot(dir, cf.transform.forward) * 2f - 0.8f);
         // con el dron, la flecha también se inclina si hay que subir o bajar
         float inclina = conDron ? Mathf.Clamp(-Mathf.Atan2(alto, Mathf.Max(dist, 0.5f)) * Mathf.Rad2Deg, -70f, 70f) : -10f;
         flecha.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(inclina, 0f, 0f);
@@ -122,6 +125,6 @@ public class FlechaGuia : MonoBehaviour
             distancia.gameObject.SetActive(total > 4f);
         }
         float s = Mathf.Lerp(0.75f, 1.05f, Mathf.InverseLerp(5f, 80f, dist));
-        flecha.localScale = Vector3.one * s;
+        flecha.localScale = Vector3.one * (conDron ? s : s * 0.7f);
     }
 }
