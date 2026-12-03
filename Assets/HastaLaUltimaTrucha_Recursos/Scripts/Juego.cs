@@ -737,7 +737,7 @@ public class Juego : MonoBehaviour
                 Obj("dron", "Toma el control de Chalwa, el dron").Lugar("on", dron != null ? dron.transform : null)
                     .Pista("Acércate al dron y pulsa [Q].");
                 Obj("foto", "Fotografía la tubería oculta con el dron").Lugar("tuberia_dron", Punto("tuberia_dron"))
-                    .Pista("Vuela hasta la luz dorada y mantén [F]. Espacio sube, Q baja.");
+                    .Pista("Vuela hasta la luz dorada y mantén [F]. Espacio sube, C baja.");
                 break;
             case 6:
                 Obj("hablar", "Escucha a Doña Maruja y a Don Hilario", 2).Lugar("Maruja", Buscar("Maruja")).Lugar("Hilario", Buscar("Hilario"))
