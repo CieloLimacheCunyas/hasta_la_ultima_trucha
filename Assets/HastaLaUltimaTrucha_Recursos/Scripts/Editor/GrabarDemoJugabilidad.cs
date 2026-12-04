@@ -25,11 +25,11 @@ public static class GrabarDemoJugabilidad
         if (!File.Exists(pedido)) return;
         string niveles = File.ReadAllText(pedido).Trim();
         try { File.Delete(pedido); } catch { }
-        Empezar(string.IsNullOrEmpty(niveles) ? "1,2,3,4,6,8,10,14,20" : niveles);
+        Empezar(string.IsNullOrEmpty(niveles) ? "1,2,3,4,6,8,10,20" : niveles);
     }
 
     [MenuItem("Hasta la Última Trucha/Grabar demo de jugabilidad")]
-    static void Grabar() => Empezar("1,2,3,4,6,8,10,14,20");
+    static void Grabar() => Empezar("1,2,3,4,6,8,10,20");
 
     [MenuItem("Hasta la Última Trucha/Grabar prueba corta (nivel 1)")]
     static void Prueba() => Empezar("1");
@@ -38,7 +38,7 @@ public static class GrabarDemoJugabilidad
     {
         if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
         Directory.CreateDirectory(DemoJugabilidad.Carpeta);
-        File.WriteAllText(DemoJugabilidad.Bandera, "niveles=" + niveles + "\ncalidad=88\n");
+        File.WriteAllText(DemoJugabilidad.Bandera, "niveles=" + niveles + "\ncalidad=80\n");
         PonerResolucion(1920, 1080);
         Debug.Log("[DemoJugabilidad] Grabando niveles " + niveles + ". Los cuadros quedan en " + DemoJugabilidad.Carpeta);
         EditorApplication.delayCall += () => EditorApplication.isPlaying = true;

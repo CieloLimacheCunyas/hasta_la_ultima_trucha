@@ -58,7 +58,7 @@ public class DemoJugabilidad : MonoBehaviour
     CamaraSeguir camSeg;
     DronChalwa dron;
     TrajeProteccion traje;
-    FieldInfo fModal, fDialogo, fPaginas, fPagina, fNombre, fYaw;
+    FieldInfo fModal, fDialogo, fPaginas, fPagina, fNombre, fYaw, fCerca;
 
     // ---------- estado del piloto ----------
     Vector3 destinoTramo;
@@ -99,6 +99,7 @@ public class DemoJugabilidad : MonoBehaviour
         fPagina = typeof(Interfaz).GetField("pagina", bf);
         fNombre = typeof(Interfaz).GetField("otroNombre", bf);
         fYaw = typeof(CamaraSeguir).GetField("yaw", bf);
+        fCerca = typeof(JugadorValeria).GetField("cerca", bf);
 
         Time.captureFramerate = FPS;
         InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
@@ -587,9 +588,19 @@ public class DemoJugabilidad : MonoBehaviour
                 break;
             default:
                 // hablar, pista, entrevista, audiencia, ficha: acercarse y pulsar E
+                if (PuedeHablarCon(obj)) { sostener.Clear(); Tocar(Key.E, 45); break; }
                 if (IrA(obj.position, 1.8f, true, true)) { sostener.Clear(); Tocar(Key.E, 45); }
                 break;
         }
+    }
+
+    /// ¿Valeria ya tiene a su alcance (el aviso [E]) justo lo que busca?
+    bool PuedeHablarCon(Transform obj)
+    {
+        Component c = fCerca != null ? fCerca.GetValue(jug) as Component : null;
+        if (c == null || obj == null) return false;
+        Transform t = c.transform;
+        return t == obj || obj.IsChildOf(t) || t.IsChildOf(obj);
     }
 
     PuntoHerramienta EstacionCercana()
