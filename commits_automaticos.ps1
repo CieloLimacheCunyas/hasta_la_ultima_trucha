@@ -93,19 +93,52 @@ if (Test-Path $candado) {
 Set-Content $candado $PID
 
 function Mensaje-Automatico {
-    $cambios = & git diff --cached --name-only
-    $nombres = @()
+    # Arma un mensaje claro segun QUE tipo de archivos cambiaron.
+    $cambios = @(& git diff --cached --name-only)
+    $escenas = @(); $scripts = @(); $editor = @(); $modelos = @(); $sonidos = @(); $graficos = @(); $config = $false; $paquetes = $false; $soloMeta = @(); $otros = @()
     foreach ($c in $cambios) {
-        if ($c -like "*.meta") { continue }
-        $n = [System.IO.Path]::GetFileNameWithoutExtension($c)
-        if (-not $n) { $n = [System.IO.Path]::GetFileName($c) }
-        if ($c -like "*.unity") { $n = "escena " + $n }
-        if ($nombres -notcontains $n) { $nombres += $n }
+        $nombre = [System.IO.Path]::GetFileNameWithoutExtension($c)
+        $ext = [System.IO.Path]::GetExtension($c).ToLower()
+        if ($ext -eq ".meta") {
+            $base = $c.Substring(0, $c.Length - 5)
+            if ($cambios -notcontains $base) { $soloMeta += [System.IO.Path]::GetFileNameWithoutExtension($base) }
+            continue
+        }
+        if ($c -like "ProjectSettings/*" -or $c -like "Assets/Settings/*" -or $c -like "UserSettings/*") { $config = $true; continue }
+        if ($c -like "Packages/*") { $paquetes = $true; continue }
+        switch -Regex ($ext) {
+            "^\.unity$" { $escenas += $nombre; break }
+            "^\.cs$" { if ($c -like "*/Editor/*") { $editor += $nombre } else { $scripts += $nombre }; break }
+            "^\.(glb|gltf|fbx|obj|blend)$" { $modelos += $nombre; break }
+            "^\.(wav|ogg|mp3)$" { $sonidos += $nombre; break }
+            "^\.(shader|mat|png|jpg|jpeg|asset)$" { $graficos += $nombre; break }
+            default { $otros += $nombre }
+        }
     }
-    if ($nombres.Count -eq 0) { return "Actualiza archivos del proyecto" }
-    $lista = ($nombres | Select-Object -First 4) -join ", "
-    if ($nombres.Count -gt 4) { $lista += " y " + ($nombres.Count - 4) + " mas" }
-    return "Actualiza " + $lista
+    function Lista($arr) {
+        $u = @($arr | Select-Object -Unique)
+        $t = ($u | Select-Object -First 3) -join ", "
+        if ($u.Count -gt 3) { $t += " y " + ($u.Count - 3) + " mas" }
+        return $t
+    }
+    $partes = @()
+    if ($scripts.Count -eq 1) { $partes += "Mejora el script " + $scripts[0] } elseif ($scripts.Count -gt 1) { $partes += "Mejora los scripts " + (Lista $scripts) }
+    if ($editor.Count -gt 0) { $partes += "mejora la herramienta del editor " + (Lista $editor) }
+    if ($modelos.Count -gt 0) { $partes += "actualiza los modelos 3D (" + (Lista $modelos) + ")" }
+    if ($sonidos.Count -gt 0) { $partes += "actualiza los sonidos (" + (Lista $sonidos) + ")" }
+    if ($escenas.Count -gt 0) {
+        $e = @($escenas | ForEach-Object { if ($_ -like "Valle*") { "la escena del valle" } else { "la escena " + $_ } } | Select-Object -Unique)
+        $partes += "ajusta " + ($e -join " y ")
+    }
+    if ($graficos.Count -gt 0) { $partes += "ajusta materiales y graficos (" + (Lista $graficos) + ")" }
+    if ($config) { $partes += "ajusta la configuracion de Unity" }
+    if ($paquetes) { $partes += "actualiza los paquetes de Unity" }
+    if ($otros.Count -gt 0) { $partes += "actualiza " + (Lista $otros) }
+    if ($partes.Count -eq 0 -and $soloMeta.Count -gt 0) { $partes += "Ajusta como Unity importa " + (Lista $soloMeta) }
+    if ($partes.Count -eq 0) { return "Guarda avances del proyecto" }
+    $m = ($partes | Select-Object -First 3) -join "; "
+    if ($partes.Count -gt 3) { $m += " y otros cambios" }
+    return $m.Substring(0, 1).ToUpper() + $m.Substring(1)
 }
 
 if (-not $Oculto) {
